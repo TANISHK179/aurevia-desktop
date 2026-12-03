@@ -35,7 +35,7 @@ function toggleIsland() {
 
 function isYTPlayerAlive() {
   try {
-    return (
+    return Boolean(
       ytPlayer &&
       typeof ytPlayer.getIframe === "function" &&
       document.body.contains(ytPlayer.getIframe())
@@ -65,7 +65,7 @@ function toggleAudioPlayback() {
     }
     return;
   }
-  openApp("music");
+  if (typeof openApp === "function") openApp("music");
 }
 
 audioEl.addEventListener("play", () => document.getElementById("di-eq").classList.add("playing"));
@@ -75,15 +75,50 @@ audioEl.addEventListener("timeupdate", () => {
   const lbl = document.getElementById("music-time");
   if (seek && audioEl.duration) {
     seek.value = (audioEl.currentTime / audioEl.duration) * 100;
-    if (lbl) lbl.textContent = `${fmtTime(audioEl.currentTime)} /${fmtTime(audioEl.duration)}`;
+    if (lbl) lbl.textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
   }
 });
+
+function sanitizeStr(str) {
+  return String(str || "").replace(/['"\\<>]/g, "");
+}
 
 async function searchAureviaMusic(query = "lofi chill beats") {
   const box = document.getElementById("music-list");
   const status = document.getElementById("music-status");
   if (!box) return;
-  box.innerHTML = `<div class="glass-card">Searching ad-free YouTube Music for "${query}"...</div>`;  for (const ep of YTM_SEARCH_ENDPOINTS) { try { if (ep.type === "piped") { const res = await fetch(`${ep.url}/search?q=${encodeURIComponent(query)}&filter=music_songs`); if (!res.ok) continue; const data = await res.json(); const items = (data.items \vert{}\vert{} []).filter(i => i.url && i.url.includes("v=")).slice(0, 15); if (items.length === 0) continue;  renderYTTracks(items.map(i => ({ id: i.url.split("v=")[1].split("&")[0], title: (i.title \vert{}\vert{} "Track").replace(/['"]/g, ""), artist: (i.uploaderName \vert{}\vert{} "Artist").replace(/['"]/g, ""), duration: i.duration \vert{}\vert{} 0, thumb: i.thumbnail \vert{}\vert{} "" }))); if (status) status.textContent = "YouTube Music (Ad-Free Mode)"; return; } else { const res = await fetch(`${ep.url}/api/v1/search?q=${encodeURIComponent(query + " song")}&type=video`); if (!res.ok) continue; const items = await res.json(); if (!Array.isArray(items) \vert{}\vert{} items.length === 0) continue;  renderYTTracks(items.slice(0, 15).map(i => ({ id: i.videoId, title: (i.title \vert{}\vert{} "Track").replace(/['"]/g, ""), artist: (i.author \vert{}\vert{} "Artist").replace(/['"]/g, ""), duration: i.lengthSeconds \vert{}\vert{} 0, thumb: `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`
+  box.innerHTML = `<div class="glass-card">Searching ad-free YouTube Music for "${sanitizeStr(query)}"...</div>`;
+
+  for (const ep of YTM_SEARCH_ENDPOINTS) {
+    try {
+      if (ep.type === "piped") {
+        const res = await fetch(`${ep.url}/search?q=${encodeURIComponent(query)}&filter=music_songs`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const items = (data.items || []).filter(i => i.url && i.url.includes("v=")).slice(0, 15);
+        if (items.length === 0) continue;
+
+        renderYTTracks(items.map(i => ({
+          id: i.url.split("v=")[1].split("&")[0],
+          title: sanitizeStr(i.title || "Track"),
+          artist: sanitizeStr(i.uploaderName || "Artist"),
+          duration: i.duration || 0,
+          thumb: i.thumbnail || ""
+        })));
+        if (status) status.textContent = "YouTube Music (Ad-Free Mode)";
+        return;
+      } else {
+        const res = await fetch(`${ep.url}/api/v1/search?q=${encodeURIComponent(query + " song")}&type=video`);
+        if (!res.ok) continue;
+        const items = await res.json();
+        if (!Array.isArray(items) || items.length === 0) continue;
+
+        renderYTTracks(items.slice(0, 15).map(i => ({
+          id: i.videoId,
+          title: sanitizeStr(i.title || "Track"),
+          artist: sanitizeStr(i.author || "Artist"),
+          duration: i.lengthSeconds || 0,
+          thumb: `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`
         })));
         if (status) status.textContent = "YouTube Music (Ad-Free Mode)";
         return;
@@ -103,7 +138,7 @@ function renderYTTracks(tracks) {
         <img src="${t.thumb}" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:#1e293b" />
         <div style="overflow:hidden">
           <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.title}</div>
-          <div style="font-size:11.5px;color:var(--text-dim)">${t.artist} •${fmtTime(t.duration)}</div>
+          <div style="font-size:11.5px;color:var(--text-dim)">${t.artist} • ${fmtTime(t.duration)}</div>
         </div>
       </div>
       <button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="playYTTrack('${t.id}', '${t.title}', '${t.artist}', '${t.thumb}')">Play</button>
@@ -124,7 +159,6 @@ async function playYTTrack(videoId, title, artist, thumb) {
 
   const host = document.getElementById("ytm-embed-box");
 
-  // 1. Attempt pure ad-free direct audio stream first (Zero video ads possible)
   for (const ep of YTM_SEARCH_ENDPOINTS) {
     try {
       if (ep.type === "piped") {
@@ -140,14 +174,13 @@ async function playYTTrack(videoId, title, artist, thumb) {
           if (host) host.innerHTML = "";
           audioEl.src = streams[0].url;
           await audioEl.play();
-          if (status) status.textContent = `Ad-Free Audio: ${title} —${artist}`;
+          if (status) status.textContent = `Ad-Free Audio: ${title} — ${artist}`;
           return;
         }
       }
     } catch (e) {}
   }
 
-  // 2. Fallback to privacy-enhanced youtube-nocookie.com player (Blocks ad-tracking cookies)
   if (!host) return;
   if (ytPlayer && typeof ytPlayer.destroy === "function") {
     try { ytPlayer.destroy(); } catch (e) {}
@@ -179,12 +212,12 @@ async function playYTTrack(videoId, title, artist, thumb) {
         const seek = document.getElementById("music-seek");
         const lbl = document.getElementById("music-time");
         if (seek && dur > 0) seek.value = (cur / dur) * 100;
-        if (lbl) lbl.textContent = `${fmtTime(cur)} /${fmtTime(dur)}`;
+        if (lbl) lbl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
       }
     }, 500);
-    if (status) status.textContent = `Playing: ${title} —${artist}`;
+    if (status) status.textContent = `Playing: ${title} — ${artist}`;
   } else {
     host.innerHTML = `<iframe width="100%" height="160" style="border-radius:16px;border:none;margin-bottom:12px" src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&iv_load_policy=3" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-    if (status) status.textContent = `Playing: ${title} —${artist}`;
+    if (status) status.textContent = `Playing: ${title} — ${artist}`;
   }
 }
