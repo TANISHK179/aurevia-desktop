@@ -562,36 +562,24 @@ async function runShell(e) {
 
 // 12. App Router
 async function openApp(app) {
-  if (app === "browser") {
-    createWindow("browser", "Chrome", `
-      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);flex-wrap:wrap">
-        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeBack()">←</button>
-        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeForward()">→</button>
+if (app === "browser") {
+    createWindow("browser", "Google Chrome", `
+      <div id="chrome-tab-bar" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(0,0,0,0.22);border-bottom:1px solid rgba(255,255,255,0.12);overflow-x:auto"></div>
+      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04)">
+        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="showGoogleHome()">⌂</button>
         <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeNavigate(document.getElementById('chrome-url').value)">↻</button>
-        <input id="chrome-url" class="glass-input" placeholder="Search anything or enter any URL (e.g. wikipedia.org)..." style="flex:1;min-width:160px;padding:6px 14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
+        <input id="chrome-url" class="glass-input" placeholder="Search Google or type a URL..." style="flex:1;padding:6px 14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
         <button class="btn-liquid clickable" style="padding:6px 14px" onclick="chromeNavigate(document.getElementById('chrome-url').value)">Go</button>
       </div>
-      <div style="padding:4px 14px;font-size:11px;color:var(--text-dim);background:rgba(0,0,0,0.22);display:flex;justify-content:space-between">
-        <span id="chrome-status">Chrome Web Engine Ready</span>
-        <div style="display:flex;gap:12px">
-          <span class="clickable" onclick="chromeNavigate('Technology news 2026')">Tech News</span>
-          <span class="clickable" onclick="chromeNavigate('https://en.wikipedia.org')">Wikipedia</span>
-          <span class="clickable" onclick="chromeNavigate('https://archive.org')">Archive</span>
-        </div>
+      <div style="padding:3px 14px;font-size:11px;color:var(--text-dim);background:rgba(0,0,0,0.18)">
+        <span id="chrome-status">Google Chrome Ready</span>
       </div>
-      <div id="chrome-results" class="pad">
-        <div class="glass-card" style="text-align:center;padding:32px 20px">
-          <div style="font-size:22px;font-weight:700;margin-bottom:8px">Chrome Browser</div>
-          <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px">Type any search query or website URL above to browse directly inside Aurevia OS 1.0.</p>
-          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-            <button class="btn-ghost clickable" onclick="chromeNavigate('Artificial Intelligence')">Search: AI</button>
-            <button class="btn-ghost clickable" onclick="chromeNavigate('Space exploration')">Search: Space</button>
-            <button class="btn-ghost clickable" onclick="chromeNavigate('https://example.com')">Visit example.com</button>
-          </div>
-        </div>
-      </div>
+      <div id="chrome-results" class="pad"></div>
       <iframe id="chrome-frame" style="width:100%;height:100%;border:none;background:#fff;display:none"></iframe>
     `, 960, 580);
+    renderChromeTabs();
+    showGoogleHome();
+  }
   } else if (app === "music") {
     createWindow("music", "YT Music", `
       <div class="pad">
