@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -6,205 +6,442 @@
   <title>Aurevia Desktop 27</title>
   <style>
     :root {
-      --glass-bg: rgba(24, 28, 40, 0.52);
-      --glass-border: rgba(255, 255, 255, 0.22);
-      --glass-highlight: rgba(255, 255, 255, 0.35);
+      --specular-top: rgba(255, 255, 255, 0.58);
+      --specular-edge: rgba(255, 255, 255, 0.26);
+      --inner-caustic: rgba(255, 255, 255, 0.16);
+      --glass-tint: rgba(24, 28, 44, 0.32);
       --accent: #38bdf8;
-      --accent-2: #818cf8;
-      --text-main: #f8fafc;
-      --text-muted: #cbd5e1;
-      --spring: cubic-bezier(0.22, 1.25, 0.36, 1);
+      --accent-2: #a855f7;
+      --text-main: #ffffff;
+      --text-dim: rgba(255, 255, 255, 0.74);
+      --spring-bouncy: cubic-bezier(0.22, 1.36, 0.36, 1);
+      --spring-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+      --blur-amt: 38px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
       color: var(--text-main);
       height: 100vh;
       overflow: hidden;
-      background: radial-gradient(circle at 18% 20%, #1e3a8a 0%, transparent 45%),
-                  radial-gradient(circle at 82% 25%, #581c87 0%, transparent 48%),
-                  radial-gradient(circle at 50% 85%, #0f766e 0%, transparent 50%),
-                  #090d16;
-      background-size: 140% 140%;
-      animation: auroraShift 22s ease-in-out infinite alternate;
+      background-color: #060811;
+      background-size: cover;
+      background-position: center;
+      transition: background 0.85s var(--spring-fluid);
     }
-    @keyframes auroraShift {
-      0% { background-position: 0% 0%; }
-      100% { background-position: 100% 100%; }
+
+    /* Wallpapers 1, 2, 3 */
+    body.wp-1 {
+      background:
+        radial-gradient(circle at 14% 20%, rgba(56, 189, 248, 0.62) 0%, transparent 45%),
+        radial-gradient(circle at 84% 18%, rgba(168, 85, 247, 0.58) 0%, transparent 48%),
+        radial-gradient(circle at 52% 85%, rgba(20, 184, 166, 0.52) 0%, transparent 52%),
+        linear-gradient(135deg, #060a17 0%, #0f172a 100%);
     }
-    .glass {
-      background: var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(180%);
-      -webkit-backdrop-filter: blur(26px) saturate(180%);
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-highlight);
+    body.wp-2 {
+      background:
+        radial-gradient(circle at 20% 24%, rgba(244, 63, 94, 0.58) 0%, transparent 46%),
+        radial-gradient(circle at 80% 28%, rgba(245, 158, 11, 0.52) 0%, transparent 48%),
+        radial-gradient(circle at 48% 84%, rgba(99, 102, 241, 0.58) 0%, transparent 52%),
+        linear-gradient(135deg, #130719 0%, #1e1b4b 100%);
     }
-    /* Top Menu Bar */
+    body.wp-3 {
+      background:
+        radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.54) 0%, transparent 46%),
+        radial-gradient(circle at 82% 76%, rgba(14, 165, 233, 0.56) 0%, transparent 50%),
+        linear-gradient(135deg, #041411 0%, #091e2c 100%);
+    }
+
+    /* Ambient Refractive Light Orbs */
+    .caustic-orb {
+      position: fixed; border-radius: 50%; filter: blur(72px); opacity: 0.48; pointer-events: none;
+      animation: orbDrift 16s ease-in-out infinite alternate;
+      transition: opacity 0.6s;
+    }
+    body.custom-photo .caustic-orb { opacity: 0.14; }
+    .orb-a { width: 460px; height: 460px; background: #38bdf8; top: -90px; left: 8%; }
+    .orb-b { width: 520px; height: 520px; background: #c084fc; bottom: -130px; right: 6%; animation-delay: -5s; }
+    @keyframes orbDrift {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(55px, 40px) scale(1.14); }
+    }
+
+    /* Authentic Liquid Glass Surface */
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.06) 38%,
+        var(--glass-tint) 100%
+      );
+      backdrop-filter: blur(var(--blur-amt)) saturate(225%) contrast(110%);
+      -webkit-backdrop-filter: blur(var(--blur-amt)) saturate(225%) contrast(110%);
+      border: 1px solid var(--specular-edge);
+      box-shadow:
+        0 26px 64px rgba(0, 0, 0, 0.54),
+        inset 0 1.5px 1px var(--specular-top),
+        inset 0 -1.5px 1px rgba(255, 255, 255, 0.10),
+        inset 0 0 28px var(--inner-caustic);
+    }
+
+    /* Floating Capsule Menu Bar */
     #menubar {
-      position: fixed; top: 0; left: 0; right: 0; height: 32px;
+      position: fixed; top: 10px; left: 14px; right: 14px; height: 36px;
+      border-radius: 999px; padding: 0 16px;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; font-size: 13px; z-index: 9999;
-      background: rgba(12, 15, 24, 0.55);
-      backdrop-filter: blur(24px);
-      border-bottom: 1px solid rgba(255,255,255,0.12);
+      font-size: 13px; z-index: 9999;
     }
-    .menu-left, .menu-right { display: flex; align-items: center; gap: 16px; }
-    .brand-pill { font-weight: 700; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; }
-    .status-pill {
-      padding: 2px 10px; border-radius: 999px; font-size: 11px;
-      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.38);
+    .menu-group { display: flex; align-items: center; gap: 12px; }
+    .menu-btn {
+      padding: 4px 11px; border-radius: 999px; cursor: pointer; font-weight: 500;
+      transition: background 0.22s, transform 0.25s var(--spring-bouncy);
     }
-    /* Desktop Canvas */
-    #desktop {
-      position: relative; width: 100%; height: calc(100vh - 32px); margin-top: 32px;
+    .menu-btn:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.05); }
+    .menu-btn:active { transform: scale(0.94); }
+    .capsule-pill {
+      padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: transform 0.25s var(--spring-bouncy), background 0.2s;
     }
+    .capsule-pill:hover { background: rgba(255, 255, 255, 0.24); transform: scale(1.05); }
+
+    /* Control Center Liquid Popover */
+    #control-center {
+      position: fixed; top: 54px; right: 16px; width: 336px; border-radius: 28px;
+      padding: 18px; z-index: 10000; display: none;
+      animation: liquidMorphIn 0.42s var(--spring-bouncy);
+    }
+    @keyframes liquidMorphIn {
+      0% { opacity: 0; transform: scale(0.82) translateY(-16px); filter: blur(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+    .cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .cc-tile {
+      border-radius: 20px; padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
+      cursor: pointer;
+      transition: transform 0.28s var(--spring-bouncy), background 0.22s;
+    }
+    .cc-tile:hover { transform: scale(1.04); background: rgba(255, 255, 255, 0.18); }
+    .cc-tile:active { transform: scale(0.95); }
+    .cc-tile.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(168, 85, 247, 0.34));
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+    .cc-slider-box {
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 18px; padding: 11px 14px; margin-bottom: 10px;
+    }
+    .cc-slider-box input[type="range"] { width: 100%; accent-color: #38bdf8; margin-top: 6px; cursor: pointer; }
+
+    /* Desktop Stage */
+    #desktop { position: relative; width: 100%; height: 100vh; padding-top: 56px; }
     .desktop-icons {
-      position: absolute; top: 20px; left: 20px; display: flex; flex-direction: column; gap: 18px;
+      position: absolute; top: 68px; left: 24px; display: flex; flex-direction: column; gap: 16px;
     }
     .d-icon {
-      width: 78px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-      cursor: pointer; padding: 8px 4px; border-radius: 14px; transition: transform 0.2s var(--spring), background 0.2s;
+      width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; padding: 8px 4px; border-radius: 20px;
+      transition: transform 0.3s var(--spring-bouncy), background 0.2s;
     }
-    .d-icon:hover { background: rgba(255,255,255,0.12); transform: scale(1.05); }
-    .d-icon-box {
-      width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center;
-      font-size: 22px; background: linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.06));
-      border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    .d-icon:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-4px) scale(1.07); }
+    .d-icon:active { transform: scale(0.93); }
+    .squircle {
+      width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center;
+      font-size: 25px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.36), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
     }
-    .d-icon span { font-size: 11.5px; text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
-    /* Windows */
+    .d-icon span { font-size: 11.5px; font-weight: 600; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); }
+
+    /* Floating Glass Clock Widget */
+    #hero-widget {
+      position: absolute; top: 70px; right: 26px; width: 264px; border-radius: 28px; padding: 20px;
+      transition: transform 0.32s var(--spring-bouncy);
+    }
+    #hero-widget:hover { transform: scale(1.02); }
+    #hero-time { font-size: 42px; font-weight: 700; letter-spacing: -1.5px; line-height: 1.02; }
+    #hero-date { font-size: 13px; color: var(--text-dim); margin-top: 5px; font-weight: 500; }
+
+    /* Fluid Spring Liquid Glass Windows */
     .window {
-      position: absolute; width: 760px; height: 490px; border-radius: 20px;
-      display: flex; flex-direction: column; overflow: hidden;
-      animation: winPop 0.34s var(--spring);
+      position: absolute; border-radius: 26px; display: flex; flex-direction: column; overflow: hidden;
+      animation: windowSpring 0.44s var(--spring-bouncy);
+      transition: width 0.34s var(--spring-fluid), height 0.34s var(--spring-fluid), left 0.34s var(--spring-fluid), top 0.34s var(--spring-fluid);
     }
-    @keyframes winPop {
-      from { opacity: 0; transform: scale(0.9) translateY(16px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+    .window.dragging { transition: none !important; }
+    @keyframes windowSpring {
+      0% { opacity: 0; transform: scale(0.84) translateY(28px); filter: blur(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
     }
     .win-header {
-      height: 40px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
-      background: rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.12); cursor: grab;
+      height: 46px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.03));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.18); cursor: grab;
     }
-    .win-controls { display: flex; gap: 8px; }
-    .win-btn { width: 12px; height: 12px; border-radius: 50%; border: none; cursor: pointer; }
-    .btn-close { background: #ff5f56; }
-    .btn-min { background: #ffbd2e; }
-    .btn-max { background: #27c93f; }
-    .win-title { font-size: 13px; font-weight: 600; opacity: 0.92; }
-    .win-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: rgba(10, 13, 22, 0.45); }
+    .win-header:active { cursor: grabbing; }
+    .traffic-lights { display: flex; gap: 8px; }
+    .tl {
+      width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.22);
+      cursor: pointer; transition: transform 0.22s var(--spring-bouncy);
+    }
+    .tl:hover { transform: scale(1.26); }
+    .tl-close { background: #ff5f57; }
+    .tl-min { background: #febc2e; }
+    .tl-max { background: #28c840; }
+    .win-title { font-size: 13px; font-weight: 600; letter-spacing: 0.2px; }
+    .win-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: rgba(8, 11, 20, 0.32); }
     .win-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
-    /* Dock */
+
+    /* Magnetic Liquid Glass Dock */
     #dock-wrap {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 9998;
     }
     #dock {
-      display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 24px;
+      display: flex; align-items: flex-end; gap: 11px; padding: 11px 18px; border-radius: 30px;
+      height: 76px;
     }
     .dock-item {
-      width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center;
-      font-size: 24px; cursor: pointer; position: relative;
-      background: linear-gradient(145deg, rgba(255,255,255,0.24), rgba(255,255,255,0.05));
-      border: 1px solid rgba(255,255,255,0.25);
-      transition: transform 0.25s var(--spring);
+      width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center;
+      font-size: 25px; cursor: pointer; position: relative; transform-origin: bottom center;
+      background: linear-gradient(145deg, rgba(255,255,255,0.38), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255, 255, 255, 0.44);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+      transition: transform 0.16s var(--spring-fluid), margin 0.16s var(--spring-fluid);
     }
-    .dock-item:hover { transform: translateY(-10px) scale(1.16); }
-    .dock-item::after {
-      content: attr(data-title); position: absolute; top: -34px; padding: 3px 9px;
-      border-radius: 8px; font-size: 11px; white-space: nowrap; opacity: 0; pointer-events: none;
-      background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(255,255,255,0.18);
-      transition: opacity 0.15s;
+    .dock-item:active { transform: scale(0.88) !important; }
+    .dock-item::before {
+      content: attr(data-title); position: absolute; top: -40px; padding: 5px 12px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      background: rgba(18, 22, 36, 0.82); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.28); opacity: 0; pointer-events: none;
+      transform: translateY(6px) scale(0.9);
+      transition: opacity 0.18s, transform 0.24s var(--spring-bouncy);
     }
-    .dock-item:hover::after { opacity: 1; }
-    /* Spotlight */
+    .dock-item:hover::before { opacity: 1; transform: translateY(0) scale(1); }
+    .dock-dot {
+      position: absolute; bottom: -6px; width: 5px; height: 5px; border-radius: 50%;
+      background: #fff; opacity: 0; transition: opacity 0.2s;
+    }
+    .dock-item.running .dock-dot { opacity: 0.95; }
+
+    /* Stadium Spotlight Search */
     #spotlight {
-      position: fixed; top: 20%; left: 50%; transform: translateX(-50%);
-      width: 540px; border-radius: 22px; padding: 14px 18px; z-index: 10000; display: none;
+      position: fixed; top: 22%; left: 50%; transform: translateX(-50%);
+      width: 600px; border-radius: 999px; padding: 15px 26px; z-index: 10001; display: none;
+      animation: liquidMorphIn 0.34s var(--spring-bouncy);
     }
     #spotlight input {
       width: 100%; background: transparent; border: none; outline: none;
       color: #fff; font-size: 18px;
     }
-    /* App Views */
-    .pad { padding: 20px; overflow-y: auto; flex: 1; user-select: text; }
-    .card {
-      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 14px; padding: 14px 16px; margin-bottom: 12px;
+
+    /* App Interior Cards & Buttons */
+    .pad { padding: 22px; overflow-y: auto; flex: 1; user-select: text; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px; padding: 16px 18px; margin-bottom: 14px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
     }
-    .pill-btn {
-      padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #090d16; font-weight: 600; font-size: 12.5px; cursor: pointer;
+    .btn-liquid {
+      padding: 9px 17px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.38);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.88), rgba(168, 85, 247, 0.88));
+      color: #fff; font-weight: 600; font-size: 12.5px; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255,255,255,0.45);
+      transition: transform 0.24s var(--spring-bouncy);
     }
+    .btn-liquid:hover { transform: scale(1.06); }
+    .btn-liquid:active { transform: scale(0.95); }
     textarea.notes-area {
       width: 100%; height: 100%; background: transparent; border: none; outline: none;
-      color: #f8fafc; font-size: 14px; line-height: 1.6; padding: 18px; resize: none; user-select: text;
+      color: #fff; font-size: 15px; line-height: 1.65; padding: 22px; resize: none; user-select: text;
     }
   </style>
 </head>
-<body>
-  <div id="menubar">
-    <div class="menu-left">
-      <span class="brand-pill">✦ Aurevia Desktop</span>
-      <span style="opacity:0.8;cursor:pointer" onclick="openApp('finder')">Files</span>
-      <span style="opacity:0.8;cursor:pointer" onclick="toggleSpotlight()">Search</span>
-      <span style="opacity:0.8;cursor:pointer" onclick="openApp('settings')">Settings</span>
+<body class="wp-1">
+  <div class="caustic-orb orb-a"></div>
+  <div class="caustic-orb orb-b"></div>
+
+  <!-- Hidden Photo Picker for Custom Wallpaper -->
+  <input type="file" id="wp-photo-input" accept="image/*" style="display:none" onchange="handlePhotoWallpaper(event)" />
+
+  <!-- Floating Capsule Menu Bar -->
+  <div id="menubar" class="liquid-glass">
+    <div class="menu-group">
+      <span style="font-weight:700;letter-spacing:0.3px">✦ Aurevia Desktop</span>
+      <span class="menu-btn" onclick="openApp('finder')">Files</span>
+      <span class="menu-btn" onclick="toggleSpotlight()">Spotlight</span>
+      <span class="menu-btn" onclick="openApp('settings')">Settings</span>
     </div>
-    <div class="menu-right">
-      <span id="net-ram-badge" class="status-pill">Wi-Fi NetRAM: Measuring...</span>
-      <span id="opfs-badge" class="status-pill">OPFS Synced</span>
-      <span id="clock"></span>
+    <div class="menu-group">
+      <span id="net-ram-badge" class="capsule-pill" onclick="toggleCC()">Wi-Fi NetRAM: Measuring...</span>
+      <span id="opfs-badge" class="capsule-pill">OPFS Ready</span>
+      <span class="capsule-pill" onclick="toggleCC()">Control Center</span>
+      <span id="clock" style="font-weight:600"></span>
+    </div>
+  </div>
+
+  <!-- Control Center Popover -->
+  <div id="control-center" class="liquid-glass">
+    <div style="font-size:11.5px;font-weight:700;color:var(--text-dim);letter-spacing:0.6px;margin-bottom:10px">WALLPAPERS & LIQUID GLASS</div>
+    <div class="cc-grid">
+      <div class="cc-tile active" id="tile-wp1" onclick="setWallpaper('wp-1', this)">
+        <div style="font-size:18px">🌊</div>
+        <div style="font-size:12px;font-weight:600;margin-top:4px">Wallpaper 1</div>
+      </div>
+      <div class="cc-tile" id="tile-wp2" onclick="setWallpaper('wp-2', this)">
+        <div style="font-size:18px">🌅</div>
+        <div style="font-size:12px;font-weight:600;margin-top:4px">Wallpaper 2</div>
+      </div>
+      <div class="cc-tile" id="tile-wp3" onclick="setWallpaper('wp-3', this)">
+        <div style="font-size:18px">🌿</div>
+        <div style="font-size:12px;font-weight:600;margin-top:4px">Wallpaper 3</div>
+      </div>
+      <div class="cc-tile" id="tile-photo" onclick="document.getElementById('wp-photo-input').click()">
+        <div style="font-size:18px">🖼️</div>
+        <div style="font-size:12px;font-weight:600;margin-top:4px">Insert Photo</div>
+      </div>
+    </div>
+    <div class="cc-slider-box">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600">
+        <span>Glass Refraction Blur</span><span id="blur-val">38px</span>
+      </div>
+      <input type="range" min="14" max="60" value="38" oninput="setGlassBlur(this.value)" />
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+      <span style="font-size:12px;color:var(--text-dim)">Build v27.3.0</span>
+      <button class="btn-liquid" style="padding:6px 13px;font-size:11.5px" onclick="checkOTA(); toggleCC(); openApp('settings')">Check OTA</button>
     </div>
   </div>
 
   <div id="desktop">
     <div class="desktop-icons">
-      <div class="d-icon" onclick="openApp('finder')"><div class="d-icon-box">📁</div><span>OPFS Drive</span></div>
-      <div class="d-icon" onclick="openApp('code')"><div class="d-icon-box">⚡</div><span>Code Studio</span></div>
-      <div class="d-icon" onclick="openApp('canvas')"><div class="d-icon-box">🎨</div><span>Canvas Pro</span></div>
-      <div class="d-icon" onclick="openApp('terminal')"><div class="d-icon-box">💻</div><span>Wasm Shell</span></div>
-      <div class="d-icon" onclick="openApp('notes')"><div class="d-icon-box">📝</div><span>Notes</span></div>
-      <div class="d-icon" onclick="openApp('settings')"><div class="d-icon-box">⚙️</div><span>System</span></div>
+      <div class="d-icon" onclick="openApp('finder')"><div class="squircle">📁</div><span>OPFS Drive</span></div>
+      <div class="d-icon" onclick="openApp('code')"><div class="squircle">⚡</div><span>Code Studio</span></div>
+      <div class="d-icon" onclick="openApp('canvas')"><div class="squircle">🎨</div><span>Canvas Pro</span></div>
+      <div class="d-icon" onclick="openApp('terminal')"><div class="squircle">💻</div><span>Wasm Shell</span></div>
+      <div class="d-icon" onclick="openApp('notes')"><div class="squircle">📝</div><span>Notes</span></div>
+      <div class="d-icon" onclick="openApp('settings')"><div class="squircle">⚙️</div><span>System</span></div>
+    </div>
+
+    <div id="hero-widget" class="liquid-glass">
+      <div id="hero-time">12:00</div>
+      <div id="hero-date">Aurevia Desktop 27</div>
+      <div style="margin-top:12px;font-size:11.5px;color:var(--text-dim)" id="hero-net">Analyzing Wi-Fi telemetry...</div>
     </div>
   </div>
 
-  <div id="spotlight" class="glass">
-    <input id="spot-input" placeholder="Search Aurevia apps or type a URL to launch..." onkeydown="handleSpot(event)" />
+  <!-- Stadium Spotlight -->
+  <div id="spotlight" class="liquid-glass">
+    <input id="spot-input" placeholder="Search Aurevia apps or type any HTTPS URL..." onkeydown="handleSpot(event)" />
   </div>
 
+  <!-- Magnetic Wave Dock -->
   <div id="dock-wrap">
-    <div id="dock" class="glass">
-      <div class="dock-item" data-title="OPFS Files" onclick="openApp('finder')">📁</div>
-      <div class="dock-item" data-title="Code Studio (Wasm)" onclick="openApp('code')">⚡</div>
-      <div class="dock-item" data-title="Canvas Pro (GPU)" onclick="openApp('canvas')">🎨</div>
-      <div class="dock-item" data-title="Diagram Board" onclick="openApp('board')">📐</div>
-      <div class="dock-item" data-title="Wasm Shell" onclick="openApp('terminal')">💻</div>
-      <div class="dock-item" data-title="Notes (OPFS)" onclick="openApp('notes')">📝</div>
-      <div class="dock-item" data-title="System & OTA" onclick="openApp('settings')">⚙️</div>
+    <div id="dock" class="liquid-glass">
+      <div class="dock-item" id="dock-finder" data-title="OPFS Drive" onclick="openApp('finder')">📁<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-code" data-title="Code Studio (Wasm)" onclick="openApp('code')">⚡<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-canvas" data-title="Canvas Pro (GPU)" onclick="openApp('canvas')">🎨<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-board" data-title="Diagram Board" onclick="openApp('board')">📐<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-terminal" data-title="Wasm Shell" onclick="openApp('terminal')">💻<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-notes" data-title="Notes (OPFS)" onclick="openApp('notes')">📝<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-settings" data-title="System & OTA" onclick="openApp('settings')">⚙️<span class="dock-dot"></span></div>
     </div>
   </div>
 
   <script>
     let zTop = 100;
-    const OS_VERSION = "27.1.0";
+    const OS_VERSION = "27.3.0";
 
-    // Clock
-    setInterval(() => {
-      document.getElementById("clock").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }, 1000);
+    // Clock & Date
+    function tick() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("hero-time").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("hero-date").textContent = now.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    }
+    tick(); setInterval(tick, 1000);
 
-    // Wi-Fi Telemetry & Dynamic NetRAM Engine
+    // Magnetic Wave Dock Magnification
+    const dock = document.getElementById("dock");
+    const dockItems = Array.from(document.querySelectorAll(".dock-item"));
+    dock.addEventListener("mousemove", (e) => {
+      dockItems.forEach((item) => {
+        const rect = item.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        const dist = Math.abs(e.clientX - center);
+        const scale = Math.max(1, 1.54 - dist / 145);
+        const lift = (scale - 1) * 28;
+        item.style.transform = `translateY(-${lift}px) scale(${scale})`;
+        item.style.margin = `0 ${Math.round((scale - 1) * 11)}px`;
+      });
+    });
+    dock.addEventListener("mouseleave", () => {
+      dockItems.forEach((item) => {
+        item.style.transform = "translateY(0) scale(1)";
+        item.style.margin = "0";
+      });
+    });
+
+    // Wallpapers & Custom Photo Persistence
+    function setWallpaper(cls, el) {
+      document.body.style.backgroundImage = "";
+      document.body.className = cls;
+      document.querySelectorAll(".cc-tile").forEach(t => t.classList.remove("active"));
+      if (el) el.classList.add("active");
+      saveOPFS("wallpaper_mode.txt", cls);
+    }
+
+    function handlePhotoWallpaper(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        applyPhotoUrl(dataUrl);
+        await saveOPFS("wallpaper_photo.txt", dataUrl);
+        await saveOPFS("wallpaper_mode.txt", "custom-photo");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyPhotoUrl(url) {
+      document.body.className = "custom-photo";
+      document.body.style.backgroundImage = `url("${url}")`;
+      document.querySelectorAll(".cc-tile").forEach(t => t.classList.remove("active"));
+      document.getElementById("tile-photo").classList.add("active");
+    }
+
+    function setGlassBlur(px) {
+      document.documentElement.style.setProperty("--blur-amt", px + "px");
+      document.getElementById("blur-val").textContent = px + "px";
+    }
+
+    function toggleCC() {
+      const cc = document.getElementById("control-center");
+      cc.style.display = cc.style.display === "block" ? "none" : "block";
+    }
+
+    // Wi-Fi Telemetry & NetRAM
     function updateWifiTelemetry() {
       const conn = navigator.connection || {};
       const downlink = conn.downlink || 25;
-      const rtt = conn.rtt || 30;
-      const virtualRam = downlink >= 50 ? "16 GB" : downlink >= 15 ? "12 GB" : "8 GB";
-      document.getElementById("net-ram-badge").textContent = `Wi-Fi ${downlink} Mbps • NetRAM ${virtualRam}`;
+      const rtt = conn.rtt || 26;
+      const netRam = downlink >= 50 ? "16 GB" : downlink >= 15 ? "12 GB" : "8 GB";
+      document.getElementById("net-ram-badge").textContent = `Wi-Fi ${downlink} Mbps • NetRAM ${netRam}`;
+      document.getElementById("hero-net").textContent = `Link: ${downlink} Mbps (${rtt}ms) • NetRAM ${netRam}`;
     }
     updateWifiTelemetry();
     if (navigator.connection) navigator.connection.addEventListener("change", updateWifiTelemetry);
 
-    // OPFS Persistent Storage Helper
+    // OPFS Storage Engine
     async function saveOPFS(filename, text) {
       try {
         const root = await navigator.storage.getDirectory();
@@ -229,117 +466,150 @@
       }
     }
 
-    // Window Manager
-    function createWindow(id, title, contentHtml, width = 780, height = 500) {
+    // Restore Saved Wallpaper on Boot
+    (async () => {
+      const mode = await readOPFS("wallpaper_mode.txt");
+      if (mode === "custom-photo") {
+        const url = await readOPFS("wallpaper_photo.txt");
+        if (url) applyPhotoUrl(url);
+      } else if (mode && mode.startsWith("wp-")) {
+        setWallpaper(mode, document.getElementById("tile-" + mode.replace("-", "")));
+      }
+    })();
+
+    // Spring Window Manager
+    function createWindow(id, title, contentHtml, width = 820, height = 520) {
       const existing = document.getElementById("win-" + id);
-      if (existing) { existing.style.zIndex = ++zTop; return; }
+      if (existing) {
+        existing.style.display = "flex";
+        existing.style.zIndex = ++zTop;
+        return;
+      }
+      const dockEl = document.getElementById("dock-" + id);
+      if (dockEl) dockEl.classList.add("running");
 
       const win = document.createElement("div");
       win.id = "win-" + id;
-      win.className = "window glass";
+      win.className = "window liquid-glass";
       win.style.width = width + "px";
       win.style.height = height + "px";
-      win.style.left = (120 + (zTop % 6) * 28) + "px";
-      win.style.top = (42 + (zTop % 5) * 24) + "px";
+      win.style.left = (130 + (zTop % 6) * 26) + "px";
+      win.style.top = (60 + (zTop % 5) * 22) + "px";
       win.style.zIndex = ++zTop;
       win.onmousedown = () => { win.style.zIndex = ++zTop; };
 
       win.innerHTML = `
         <div class="win-header">
-          <div class="win-controls">
-            <button class="win-btn btn-close" onclick="this.closest('.window').remove()"></button>
-            <button class="win-btn btn-min" onclick="this.closest('.window').style.display='none'"></button>
-            <button class="win-btn btn-max" onclick="toggleMax(this.closest('.window'))"></button>
+          <div class="traffic-lights">
+            <button class="tl tl-close" onclick="closeWin('${id}')"></button>
+            <button class="tl tl-min" onclick="this.closest('.window').style.display='none'"></button>
+            <button class="tl tl-max" onclick="toggleMax(this.closest('.window'))"></button>
           </div>
           <div class="win-title">${title}</div>
-          <div style="width:42px"></div>
+          <div style="width:46px"></div>
         </div>
         <div class="win-body">${contentHtml}</div>
       `;
 
-      // Drag support
       const header = win.querySelector(".win-header");
       let dragging = false, ox = 0, oy = 0;
       header.onmousedown = (e) => {
         if (e.target.tagName === "BUTTON") return;
-        dragging = true; ox = e.clientX - win.offsetLeft; oy = e.clientY - win.offsetTop;
+        dragging = true;
+        win.classList.add("dragging");
+        ox = e.clientX - win.offsetLeft;
+        oy = e.clientY - win.offsetTop;
       };
       window.addEventListener("mousemove", (e) => {
         if (!dragging) return;
-        win.style.left = Math.max(0, e.clientX - ox) + "px";
-        win.style.top = Math.max(0, e.clientY - oy) + "px";
+        win.style.left = Math.max(8, e.clientX - ox) + "px";
+        win.style.top = Math.max(52, e.clientY - oy) + "px";
       });
-      window.addEventListener("mouseup", () => { dragging = false; });
+      window.addEventListener("mouseup", () => {
+        dragging = false;
+        win.classList.remove("dragging");
+      });
 
       document.getElementById("desktop").appendChild(win);
     }
 
+    function closeWin(id) {
+      const el = document.getElementById("win-" + id);
+      if (el) el.remove();
+      const dockEl = document.getElementById("dock-" + id);
+      if (dockEl) dockEl.classList.remove("running");
+    }
+
     function toggleMax(win) {
       if (win.dataset.max === "1") {
-        win.style.width = "780px"; win.style.height = "500px"; win.style.left = "120px"; win.style.top = "42px";
+        win.style.width = "820px"; win.style.height = "520px"; win.style.left = "130px"; win.style.top = "60px";
         win.dataset.max = "0";
       } else {
-        win.style.left = "0px"; win.style.top = "0px"; win.style.width = "100%"; win.style.height = "calc(100vh - 96px)";
+        win.style.left = "14px"; win.style.top = "54px"; win.style.width = "calc(100% - 28px)"; win.style.height = "calc(100vh - 152px)";
         win.dataset.max = "1";
       }
     }
 
     async function openApp(app) {
       if (app === "code") {
-        createWindow("code", "Code Studio — WebAssembly IDE", `<iframe src="https://vscode.dev"></iframe>`, 920, 560);
+        createWindow("code", "Code Studio — WebAssembly IDE", `<iframe src="https://vscode.dev"></iframe>`, 950, 570);
       } else if (app === "canvas") {
-        createWindow("canvas", "Canvas Pro — GPU Raster & Vector Editor", `<iframe src="https://www.photopea.com"></iframe>`, 920, 560);
+        createWindow("canvas", "Canvas Pro — GPU Raster & Vector Studio", `<iframe src="https://www.photopea.com"></iframe>`, 950, 570);
       } else if (app === "board") {
-        createWindow("board", "Diagram Board", `<iframe src="https://excalidraw.com"></iframe>`, 880, 540);
+        createWindow("board", "Diagram Board", `<iframe src="https://excalidraw.com"></iframe>`, 900, 550);
       } else if (app === "terminal") {
-        createWindow("terminal", "Wasm Shell — Browser Linux Runtime", `<iframe src="https://webvm.io"></iframe>`, 840, 520);
+        createWindow("terminal", "Wasm Shell — Browser Linux Runtime", `<iframe src="https://webvm.io"></iframe>`, 860, 530);
       } else if (app === "notes") {
         const saved = await readOPFS("notes.txt");
-        createWindow("notes", "Notes — OPFS Auto-Save", `<textarea class="notes-area" placeholder="Start typing... Everything saves automatically to OPFS." oninput="saveOPFS('notes.txt', this.value)">${saved}</textarea>`, 620, 440);
+        createWindow("notes", "Notes — OPFS Auto-Save", `<textarea class="notes-area" placeholder="Start typing... Saved automatically in OPFS." oninput="saveOPFS('notes.txt', this.value)">${saved}</textarea>`, 640, 450);
       } else if (app === "finder") {
         const savedNotes = await readOPFS("notes.txt");
         createWindow("finder", "OPFS Drive — Persistent Browser Storage", `
           <div class="pad">
-            <div class="card">
+            <div class="glass-card">
               <strong>Origin Private File System (OPFS)</strong>
-              <p style="font-size:13px;color:var(--text-muted);margin-top:6px">Zero D: HDD wear. Files persist directly inside your browser's high-speed sandbox.</p>
+              <p style="font-size:13px;color:var(--text-dim);margin-top:6px">Zero local HDD wear. Notes and custom photo wallpapers persist directly inside your browser sandbox.</p>
             </div>
-            <div class="card">
+            <div class="glass-card">
               <strong>notes.txt</strong> (${savedNotes.length} bytes)
-              <div style="margin-top:8px"><button class="pill-btn" onclick="openApp('notes')">Open in Notes</button></div>
+              <div style="margin-top:10px"><button class="btn-liquid" onclick="openApp('notes')">Open in Notes</button></div>
             </div>
           </div>
         `, 640, 420);
       } else if (app === "settings") {
-        createWindow("settings", "System Settings & OTA Updater", `
+        createWindow("settings", "System Settings & Liquid Glass Theme", `
           <div class="pad">
-            <div class="card">
+            <div class="glass-card">
               <strong>Aurevia Desktop ${OS_VERSION}</strong>
-              <p style="font-size:13px;color:var(--text-muted);margin-top:4px">Liquid Glass Compositor • Wi-Fi NetRAM Engine • Service Worker Offline Cache</p>
-              <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
-                <button class="pill-btn" onclick="checkOTA()">Check for OTA Update</button>
-                <span id="ota-status" style="font-size:12.5px;color:var(--text-muted)">Up to date</span>
+              <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Liquid Glass 2.0 • Magnetic Wave Dock • Wi-Fi NetRAM • OPFS Storage</p>
+              <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button class="btn-liquid" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Wallpaper 1</button>
+                <button class="btn-liquid" onclick="setWallpaper('wp-2', document.getElementById('tile-wp2'))">Wallpaper 2</button>
+                <button class="btn-liquid" onclick="setWallpaper('wp-3', document.getElementById('tile-wp3'))">Wallpaper 3</button>
+                <button class="btn-liquid" onclick="document.getElementById('wp-photo-input').click()">Insert Photo</button>
+                <button class="btn-liquid" onclick="checkOTA()">Check OTA</button>
               </div>
+              <div id="ota-status" style="font-size:12.5px;color:var(--text-dim);margin-top:10px">Running latest Liquid Glass v${OS_VERSION}</div>
             </div>
           </div>
-        `, 620, 380);
+        `, 680, 390);
       }
     }
 
     async function checkOTA() {
       const el = document.getElementById("ota-status");
-      el.textContent = "Checking release.json...";
+      if (el) el.textContent = "Checking release.json...";
       try {
         const res = await fetch("./release.json?t=" + Date.now());
         const data = await res.json();
         if (data.version && data.version !== OS_VERSION) {
-          el.textContent = `Update v${data.version} found! Reloading...`;
+          if (el) el.textContent = `Update v${data.version} found! Reloading...`;
           setTimeout(() => location.reload(true), 1200);
-        } else {
+        } else if (el) {
           el.textContent = `Aurevia Desktop v${OS_VERSION} is up to date.`;
         }
       } catch (e) {
-        el.textContent = "Offline / Local preview mode.";
+        if (el) el.textContent = "Offline / Local mode.";
       }
     }
 
@@ -354,7 +624,7 @@
       if (e.key === "Enter") {
         const q = e.target.value.trim().toLowerCase();
         toggleSpotlight();
-        if (q.startsWith("http")) createWindow("web-" + Date.now(), q, `<iframe src="${e.target.value.trim()}"></iframe>`, 900, 560);
+        if (q.startsWith("http")) createWindow("web-" + Date.now(), q, `<iframe src="${e.target.value.trim()}"></iframe>`, 920, 570);
         else if (q.includes("code")) openApp("code");
         else if (q.includes("photo") || q.includes("canvas")) openApp("canvas");
         else if (q.includes("term") || q.includes("linux")) openApp("terminal");
@@ -362,6 +632,14 @@
         else openApp("finder");
       }
     }
+
+    // Keyboard shortcut Cmd/Ctrl + K for Spotlight
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        toggleSpotlight();
+      }
+    });
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
