@@ -1,4 +1,4 @@
-const CACHE_NAME = "aurevia-desktop-v27.3.0";
+const CACHE_NAME = "aurevia-desktop-v27.6.0";
 const CORE_ASSETS = ["./", "./index.html", "./release.json"];
 
 self.addEventListener("install", (event) => {
