@@ -3,8 +3,8 @@ let ytPlayer = null;
 let ytApiReady = false;
 let ytProgressTimer = null;
 
-// Load Official YouTube IFrame Player API
 (function loadYouTubeAPI() {
+  if (document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) return;
   const tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
   document.head.appendChild(tag);
@@ -33,8 +33,20 @@ function toggleIsland() {
   if (di) di.classList.toggle("expanded");
 }
 
+function isYTPlayerAlive() {
+  try {
+    return (
+      ytPlayer &&
+      typeof ytPlayer.getIframe === "function" &&
+      document.body.contains(ytPlayer.getIframe())
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
 function toggleAudioPlayback() {
-  if (ytPlayer && typeof ytPlayer.getPlayerState === "function") {
+  if (isYTPlayerAlive()) {
     const state = ytPlayer.getPlayerState();
     if (state === 1) {
       ytPlayer.pauseVideo();
@@ -98,7 +110,6 @@ async function searchAureviaMusic(query = "lofi chill beats") {
     } catch (e) {}
   }
 
-  // Fallback to iTunes Search so search never returns blank even if Piped/Invidious are down
   try {
     const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=14`);
     const data = await res.json();
@@ -125,7 +136,7 @@ async function searchAureviaMusic(query = "lofi chill beats") {
     }
   } catch (e) {}
 
-  box.innerHTML = `<div class="glass-card">Network error reaching music catalog. Check your internet connection.</div>`;
+  box.innerHTML = `<div class="glass-card">Unable to reach music servers. Check Wi-Fi and click Search again.</div>`;
 }
 
 function renderYTTracks(tracks) {
@@ -148,7 +159,7 @@ function renderYTTracks(tracks) {
 function playYTTrack(videoId, title, artist, thumb) {
   audioEl.pause();
   const status = document.getElementById("music-status");
-  if (status) status.textContent = `Playing Full Track: ${title} — ${artist}`;
+  if (status) status.textContent = `Playing: ${title} — ${artist}`;
 
   document.getElementById("di-title").textContent = title;
   document.getElementById("di-artist").textContent = artist;
@@ -156,30 +167,40 @@ function playYTTrack(videoId, title, artist, thumb) {
   document.getElementById("di-eq").classList.add("playing");
 
   const host = document.getElementById("ytm-embed-box");
-  if (host) {
-    host.innerHTML = `<div id="yt-player-frame" style="border-radius:16px;overflow:hidden;margin-bottom:12px"></div>`;
+  if (!host) return;
+
+  // Reuse existing player ONLY if its iframe is still attached in the open window
+  if (isYTPlayerAlive() && typeof ytPlayer.loadVideoById === "function") {
+    ytPlayer.loadVideoById(videoId);
+    ytPlayer.playVideo();
+    return;
   }
 
+  // Destroy stale reference and mount a fresh YT.Player instance
+  if (ytPlayer && typeof ytPlayer.destroy === "function") {
+    try { ytPlayer.destroy(); } catch (e) {}
+  }
+  ytPlayer = null;
+  host.innerHTML = `<div id="yt-player-frame" style="border-radius:16px;overflow:hidden;margin-bottom:12px"></div>`;
+
   if (ytApiReady && window.YT && window.YT.Player) {
-    if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
-      ytPlayer.loadVideoById(videoId);
-    } else {
-      ytPlayer = new YT.Player("yt-player-frame", {
-        height: "170",
-        width: "100%",
-        videoId: videoId,
-        playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0 },
-        events: {
-          onStateChange: (e) => {
-            if (e.data === 1) document.getElementById("di-eq").classList.add("playing");
-            if (e.data === 2 || e.data === 0) document.getElementById("di-eq").classList.remove("playing");
-          }
+    ytPlayer = new YT.Player("yt-player-frame", {
+      height: "170",
+      width: "100%",
+      videoId: videoId,
+      playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0, origin: location.origin },
+      events: {
+        onReady: (ev) => ev.target.playVideo(),
+        onStateChange: (e) => {
+          if (e.data === 1) document.getElementById("di-eq").classList.add("playing");
+          if (e.data === 2 || e.data === 0) document.getElementById("di-eq").classList.remove("playing");
         }
-      });
-    }
+      }
+    });
+
     clearInterval(ytProgressTimer);
     ytProgressTimer = setInterval(() => {
-      if (ytPlayer && typeof ytPlayer.getCurrentTime === "function" && typeof ytPlayer.getDuration === "function") {
+      if (isYTPlayerAlive() && typeof ytPlayer.getCurrentTime === "function" && typeof ytPlayer.getDuration === "function") {
         const cur = ytPlayer.getCurrentTime() || 0;
         const dur = ytPlayer.getDuration() || 0;
         const seek = document.getElementById("music-seek");
@@ -188,13 +209,15 @@ function playYTTrack(videoId, title, artist, thumb) {
         if (lbl) lbl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
       }
     }, 500);
-  } else if (host) {
+  } else {
     host.innerHTML = `<iframe width="100%" height="170" style="border-radius:16px;border:none;margin-bottom:12px" src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
   }
 }
 
 function playDirectFallback(url, title, artist, art) {
-  if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
+  if (isYTPlayerAlive()) {
+    try { ytPlayer.stopVideo(); } catch (e) {}
+  }
   document.getElementById("di-title").textContent = title;
   document.getElementById("di-artist").textContent = artist;
   if (art) document.getElementById("di-cover").src = art;
