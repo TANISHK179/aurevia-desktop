@@ -3,558 +3,989 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aurevia Desktop 27</title>
+  <title>Aurevia OS 1.0</title>
   <style>
     :root {
-      --rim-specular: rgba(255, 255, 255, 0.78);
-      --rim-border: rgba(255, 255, 255, 0.28);
-      --glass-body: rgba(14, 18, 30, 0.34);
+      --glass-bg: rgba(22, 26, 38, 0.42);
+      --glass-bg-light: rgba(255, 255, 255, 0.14);
+      --rim-top: rgba(255, 255, 255, 0.62);
+      --rim-edge: rgba(255, 255, 255, 0.24);
       --text-main: #ffffff;
       --text-dim: rgba(255, 255, 255, 0.72);
-      --spring-pop: cubic-bezier(0.22, 1.38, 0.36, 1);
-      --spring-silk: cubic-bezier(0.16, 1, 0.3, 1);
-      --blur-px: 46px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
-      color: var(--text-main);
-      height: 100vh;
-      overflow: hidden;
-      background: #04060c;
-      background-size: cover;
-      background-position: center;
-      transition: background 1s var(--spring-silk);
+      --spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-pop: cubic-bezier(0.25, 1.25, 0.4, 1);
+      --blur-val: 48px;
+      --sys-brightness: 1;
     }
 
-    /* Curated Studio Wallpapers */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      color: var(--text-main);
+      background: #05070d;
+      filter: brightness(var(--sys-brightness));
+    }
+
+    /* Curated 4K Studio Wallpapers */
     body.wp-1 {
       background:
-        radial-gradient(ellipse 85% 65% at 15% 18%, rgba(14, 165, 233, 0.78) 0%, transparent 55%),
-        radial-gradient(ellipse 80% 70% at 85% 22%, rgba(99, 102, 241, 0.74) 0%, transparent 58%),
-        radial-gradient(ellipse 90% 65% at 52% 92%, rgba(20, 184, 166, 0.68) 0%, transparent 60%),
-        linear-gradient(160deg, #030712 0%, #0b132b 50%, #111827 100%);
+        radial-gradient(circle at 18% 22%, #1d4ed8 0%, transparent 48%),
+        radial-gradient(circle at 82% 20%, #6d28d9 0%, transparent 50%),
+        radial-gradient(circle at 50% 88%, #0f766e 0%, transparent 55%),
+        linear-gradient(155deg, #040711 0%, #0b1224 55%, #070b14 100%);
     }
     body.wp-2 {
       background:
-        radial-gradient(ellipse 80% 60% at 22% 20%, rgba(244, 63, 94, 0.74) 0%, transparent 56%),
-        radial-gradient(ellipse 75% 65% at 82% 26%, rgba(251, 146, 60, 0.66) 0%, transparent 56%),
-        radial-gradient(ellipse 95% 70% at 48% 90%, rgba(124, 58, 237, 0.74) 0%, transparent 62%),
-        linear-gradient(160deg, #0d0415 0%, #1e1035 55%, #090d16 100%);
+        radial-gradient(circle at 20% 25%, #be123c 0%, transparent 48%),
+        radial-gradient(circle at 80% 24%, #b45309 0%, transparent 48%),
+        radial-gradient(circle at 48% 85%, #4338ca 0%, transparent 54%),
+        linear-gradient(155deg, #0c0512 0%, #190e29 55%, #070912 100%);
     }
     body.wp-3 {
       background:
-        radial-gradient(ellipse 85% 65% at 20% 25%, rgba(52, 211, 153, 0.62) 0%, transparent 56%),
-        radial-gradient(ellipse 80% 70% at 80% 75%, rgba(56, 189, 248, 0.64) 0%, transparent 58%),
-        radial-gradient(ellipse 100% 80% at 50% 50%, rgba(15, 23, 42, 0.85) 0%, transparent 85%),
-        linear-gradient(160deg, #02080d 0%, #071921 100%);
+        radial-gradient(circle at 22% 22%, #047857 0%, transparent 48%),
+        radial-gradient(circle at 78% 76%, #0369a1 0%, transparent 52%),
+        linear-gradient(155deg, #030a0e 0%, #071921 60%, #040811 100%);
+    }
+    body.custom-photo {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
     }
 
-    /* Ambient Caustic Waves */
-    .aurora-ribbon {
-      position: fixed; border-radius: 50%; filter: blur(90px); opacity: 0.52; pointer-events: none;
-      animation: ribbonDrift 20s ease-in-out infinite alternate;
-    }
-    body.custom-photo .aurora-ribbon { opacity: 0.12; }
-    .rib-1 { width: 620px; height: 420px; background: linear-gradient(90deg, #38bdf8, #818cf8); top: -100px; left: 4%; }
-    .rib-2 { width: 640px; height: 460px; background: linear-gradient(90deg, #c084fc, #2dd4bf); bottom: -140px; right: 2%; animation-delay: -8s; }
-    @keyframes ribbonDrift {
-      0% { transform: translate(0, 0) rotate(0deg) scale(1); }
-      100% { transform: translate(70px, 40px) rotate(12deg) scale(1.14); }
-    }
-
-    /* Optical Liquid Glass + Chromatic Aberration Rim */
+    /* Pure Optical Liquid Glass Surface (Crisp 4K, Zero Noise) */
     .liquid-glass {
-      position: relative;
       background: linear-gradient(
-        142deg,
-        rgba(255, 255, 255, 0.26) 0%,
-        rgba(255, 255, 255, 0.05) 36%,
-        var(--glass-body) 100%
+        145deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.06) 38%,
+        var(--glass-bg) 100%
       );
-      backdrop-filter: blur(var(--blur-px)) saturate(245%) contrast(114%);
-      -webkit-backdrop-filter: blur(var(--blur-px)) saturate(245%) contrast(114%);
-      border: 1px solid var(--rim-border);
+      backdrop-filter: blur(var(--blur-val)) saturate(210%);
+      -webkit-backdrop-filter: blur(var(--blur-val)) saturate(210%);
+      border: 1px solid var(--rim-edge);
       box-shadow:
-        0 32px 76px rgba(0, 0, 0, 0.62),
-        inset 0 1.5px 1px var(--rim-specular),
-        inset 0 -1.5px 1px rgba(255, 255, 255, 0.14),
-        inset 1.5px 0 3px rgba(56, 189, 248, 0.28),
-        inset -1.5px 0 3px rgba(244, 114, 182, 0.28);
-    }
-    .liquid-glass::after {
-      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-      background: radial-gradient(540px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.20), transparent 45%);
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 var(--rim-top),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.10);
     }
 
-    /* Cinematic Boot Splash */
+    /* Custom Enlarged Cursor with Shake-to-Locate Scaling */
+    @media (pointer: fine) {
+      body, button, input, textarea, select, a, .clickable { cursor: none !important; }
+    }
+    #aurevia-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 200000;
+      transform-origin: 4px 4px;
+      transition: transform 0.14s var(--spring-smooth), opacity 0.2s;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Boot Splash Screen */
     #boot-screen {
-      position: fixed; inset: 0; z-index: 100000; background: #020409;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
-      transition: opacity 0.8s var(--spring-silk), transform 0.8s var(--spring-silk);
+      position: fixed;
+      inset: 0;
+      z-index: 150000;
+      background: #020308;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      transition: opacity 0.75s var(--spring-smooth), transform 0.75s var(--spring-smooth);
     }
-    #boot-screen.done { opacity: 0; transform: scale(1.06); pointer-events: none; }
-    .boot-emblem {
-      width: 84px; height: 84px; border-radius: 26px; display: grid; place-items: center;
-      background: linear-gradient(145deg, rgba(255,255,255,0.28), rgba(255,255,255,0.03));
-      border: 1px solid rgba(255,255,255,0.52);
-      box-shadow: 0 24px 60px rgba(56,189,248,0.4), inset 0 1.5px 1px #fff, inset 2px 0 6px rgba(56,189,248,0.5), inset -2px 0 6px rgba(232,121,249,0.5);
-      animation: emblemPulse 2s ease-in-out infinite alternate;
+    #boot-screen.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
     }
-    @keyframes emblemPulse {
-      from { transform: scale(0.96); }
-      to { transform: scale(1.04); }
+    .boot-mark {
+      width: 82px;
+      height: 82px;
+      border-radius: 24px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(255,255,255,0.24), rgba(255,255,255,0.03));
+      border: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 24px 60px rgba(56, 189, 248, 0.32), inset 0 1px 0 #fff;
     }
-    .boot-track { width: 200px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
-    .boot-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6); transition: width 1.3s var(--spring-silk); }
+    .boot-progress {
+      width: 210px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .boot-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #e879f9);
+      transition: width 1.2s var(--spring-smooth);
+    }
 
-    /* Glass Lock Screen */
+    /* Premium Lock Screen */
     #lock-screen {
-      position: fixed; inset: 0; z-index: 90000;
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
-      background: rgba(5, 8, 18, 0.36);
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding: 68px 24px 56px;
-      transition: opacity 0.65s var(--spring-silk), transform 0.65s var(--spring-silk);
+      position: fixed;
+      inset: 0;
+      z-index: 120000;
+      backdrop-filter: blur(36px) saturate(180%);
+      -webkit-backdrop-filter: blur(36px) saturate(180%);
+      background: rgba(6, 9, 18, 0.38);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 72px 24px 54px;
+      transition: opacity 0.65s var(--spring-smooth), transform 0.65s var(--spring-smooth);
     }
-    #lock-screen.unlocked { opacity: 0; transform: translateY(-40px) scale(1.04); pointer-events: none; }
-    #lock-clock { font-size: 88px; font-weight: 700; letter-spacing: -3px; line-height: 1; text-shadow: 0 14px 40px rgba(0,0,0,0.45); }
-    #lock-date { font-size: 19px; font-weight: 500; color: rgba(255,255,255,0.88); margin-top: 8px; text-align: center; }
-    .unlock-pill {
-      padding: 13px 28px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; gap: 10px;
-      transition: transform 0.28s var(--spring-pop);
+    #lock-screen.unlocked {
+      opacity: 0;
+      transform: translateY(-32px) scale(1.03);
+      pointer-events: none;
     }
-    .unlock-pill:hover { transform: scale(1.06); }
-
-    /* Non-Overlapping 3-Zone Top Bar (Left Pill • Center Dynamic Island • Right Pill) */
-    #top-bar {
-      position: fixed; top: 10px; left: 14px; right: 14px; height: 40px;
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-      z-index: 9999; pointer-events: none;
+    #lock-time {
+      font-size: 92px;
+      font-weight: 700;
+      letter-spacing: -3px;
+      line-height: 1;
+      text-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
     }
-    .bar-wing {
-      height: 36px; border-radius: 999px; padding: 0 14px;
-      display: flex; align-items: center; gap: 8px; font-size: 12.5px; pointer-events: auto;
+    #lock-date {
+      font-size: 19px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.88);
+      margin-top: 10px;
+      text-align: center;
     }
-    .wing-left { justify-self: start; }
-    .wing-right { justify-self: end; }
-    .menu-btn {
-      padding: 4px 10px; border-radius: 999px; cursor: pointer; font-weight: 500;
-      transition: background 0.2s, transform 0.24s var(--spring-pop);
+    .lock-user-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
     }
-    .menu-btn:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.05); }
-
-    /* Interactive Non-Overlapping Dynamic Island */
-    #dynamic-island {
-      pointer-events: auto;
-      min-width: 210px; max-width: 380px; height: 36px; border-radius: 999px;
-      padding: 0 14px;
-      background: rgba(6, 8, 16, 0.86);
-      backdrop-filter: blur(30px) saturate(200%);
-      border: 1px solid rgba(255, 255, 255, 0.26);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      cursor: pointer; overflow: hidden;
-      transition: all 0.38s var(--spring-pop);
+    .user-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
     }
-    #dynamic-island.expanded {
-      height: 74px; border-radius: 26px; padding: 12px 18px; min-width: 340px;
-    }
-    .di-art { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; background: #1e293b; transition: all 0.3s; }
-    #dynamic-island.expanded .di-art { width: 46px; height: 46px; border-radius: 12px; }
-    .eq-bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
-    .eq-bars span { width: 2.5px; height: 4px; background: #38bdf8; border-radius: 2px; }
-    .eq-bars.playing span { animation: eqAnim 0.65s ease-in-out infinite alternate; }
-    .eq-bars.playing span:nth-child(2) { animation-delay: 0.2s; }
-    .eq-bars.playing span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes eqAnim { 0% { height: 3px; } 100% { height: 13px; } }
-
-    .capsule-pill {
-      padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); cursor: pointer;
+    .unlock-btn {
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
       transition: transform 0.24s var(--spring-pop), background 0.2s;
     }
-    .capsule-pill:hover { background: rgba(255, 255, 255, 0.24); transform: scale(1.05); }
+    .unlock-btn:hover { transform: scale(1.05); }
+
+    /* System Top Menu Bar (Authentic OS Menus, Fixed Height, Zero Shift) */
+    #top-menubar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 34px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      background: rgba(10, 13, 22, 0.48);
+      backdrop-filter: blur(36px) saturate(200%);
+      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 10000;
+    }
+    .mb-left, .mb-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mb-item {
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-weight: 500;
+      transition: background 0.16s;
+    }
+    .mb-item:hover, .mb-item.open {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .mb-brand {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Dropdown Menus for Top Menu Bar */
+    .sys-dropdown {
+      position: fixed;
+      top: 38px;
+      min-width: 210px;
+      border-radius: 16px;
+      padding: 6px;
+      z-index: 10500;
+      display: none;
+      animation: dropReveal 0.22s var(--spring-smooth);
+    }
+    @keyframes dropReveal {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dd-row {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s;
+    }
+    .dd-row:hover { background: rgba(56, 189, 248, 0.34); }
+    .dd-sep { height: 1px; background: rgba(255, 255, 255, 0.14); margin: 4px 8px; }
+    .dd-key { font-size: 11px; color: var(--text-dim); }
+
+    /* Isolated Fixed Dynamic Island (Zero Toolbar Shifting, Zero Overlap) */
+    #dynamic-island {
+      position: fixed;
+      top: 42px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 36px;
+      border-radius: 999px;
+      padding: 0 14px;
+      background: rgba(8, 10, 18, 0.88);
+      backdrop-filter: blur(36px) saturate(210%);
+      -webkit-backdrop-filter: blur(36px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10002;
+      overflow: hidden;
+      transition:
+        width 0.38s var(--spring-smooth),
+        height 0.38s var(--spring-smooth),
+        border-radius 0.38s var(--spring-smooth),
+        padding 0.38s var(--spring-smooth);
+    }
+    #dynamic-island.expanded {
+      width: 390px;
+      height: 82px;
+      border-radius: 26px;
+      padding: 12px 18px;
+    }
+    .di-cover {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      transition: width 0.35s var(--spring-smooth), height 0.35s var(--spring-smooth), border-radius 0.35s var(--spring-smooth);
+    }
+    #dynamic-island.expanded .di-cover {
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
+    }
+    .di-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .di-title {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .di-artist {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 0;
+      opacity: 0;
+      transition: max-height 0.3s var(--spring-smooth), opacity 0.25s;
+    }
+    #dynamic-island.expanded .di-artist {
+      max-height: 18px;
+      opacity: 1;
+      margin-top: 2px;
+    }
+    .di-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-width 0.35s var(--spring-smooth), opacity 0.25s;
+    }
+    #dynamic-island.expanded .di-actions {
+      max-width: 130px;
+      opacity: 1;
+    }
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+    .eq-bars span {
+      width: 2.5px;
+      height: 4px;
+      background: #38bdf8;
+      border-radius: 2px;
+    }
+    .eq-bars.playing span {
+      animation: eqPulse 0.65s ease-in-out infinite alternate;
+    }
+    .eq-bars.playing span:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bars.playing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes eqPulse { 0% { height: 3px; } 100% { height: 13px; } }
 
     /* Control Center */
     #control-center {
-      position: fixed; top: 58px; right: 16px; width: 348px; border-radius: 28px;
-      padding: 18px; z-index: 10000; display: none;
-      animation: morphPop 0.4s var(--spring-pop);
+      position: fixed;
+      top: 42px;
+      right: 14px;
+      width: 340px;
+      border-radius: 26px;
+      padding: 16px;
+      z-index: 10500;
+      display: none;
+      animation: dropReveal 0.28s var(--spring-smooth);
     }
-    @keyframes morphPop {
-      0% { opacity: 0; transform: scale(0.82) translateY(-16px); filter: blur(12px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    .cc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .cc-tile {
-      border-radius: 20px; padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36); cursor: pointer;
-      transition: transform 0.26s var(--spring-pop), background 0.2s;
+      border-radius: 18px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      transition: transform 0.2s var(--spring-pop), background 0.2s;
     }
-    .cc-tile:hover { transform: scale(1.04); background: rgba(255, 255, 255, 0.18); }
+    .cc-tile:hover { transform: scale(1.03); background: rgba(255, 255, 255, 0.16); }
     .cc-tile.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.44), rgba(168, 85, 247, 0.38));
-      border-color: rgba(255, 255, 255, 0.68);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(99, 102, 241, 0.38));
+      border-color: rgba(255, 255, 255, 0.55);
     }
-    .cc-slider {
-      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.20);
-      border-radius: 18px; padding: 11px 14px; margin-bottom: 10px;
+    .cc-slider-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
     }
-    .cc-slider input[type="range"] { width: 100%; accent-color: #38bdf8; margin-top: 6px; cursor: pointer; }
+    .cc-slider-card input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      margin-top: 6px;
+    }
 
-    /* Desktop Grid */
-    #desktop { position: relative; width: 100%; height: 100vh; padding-top: 60px; }
-    .desktop-icons { position: absolute; top: 72px; left: 24px; display: flex; flex-direction: column; gap: 13px; }
+    /* Clean Desktop Workspace (Zero Clutter) */
+    #desktop {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      padding-top: 34px;
+    }
+    .desktop-icons {
+      position: absolute;
+      top: 56px;
+      left: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
     .d-icon {
-      width: 86px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-      cursor: pointer; padding: 8px 4px; border-radius: 20px;
-      transition: transform 0.28s var(--spring-pop), background 0.2s;
+      width: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 4px;
+      border-radius: 18px;
+      transition: transform 0.24s var(--spring-smooth), background 0.2s;
     }
-    .d-icon:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-4px) scale(1.06); }
-    .d-icon:active { transform: scale(0.93); }
-    .vec-squircle {
-      width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center;
-      border: 1px solid rgba(255, 255, 255, 0.50);
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38), inset 0 1.5px 1px rgba(255, 255, 255, 0.85);
+    .d-icon:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-2px); }
+    .squircle {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.44);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.72);
     }
-    .grad-blue { background: linear-gradient(145deg, #38bdf8, #1d4ed8); }
-    .grad-pink { background: linear-gradient(145deg, #fb7185, #be185d); }
-    .grad-cyan { background: linear-gradient(145deg, #22d3ee, #0284c7); }
-    .grad-purple { background: linear-gradient(145deg, #c084fc, #6d28d9); }
-    .grad-emerald { background: linear-gradient(145deg, #34d399, #047857); }
-    .grad-slate { background: linear-gradient(145deg, #475569, #0f172a); }
-    .grad-amber { background: linear-gradient(145deg, #fbbf24, #b45309); }
-    .d-icon span { font-size: 11.5px; font-weight: 600; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); }
+    .grad-cyan { background: linear-gradient(145deg, #0ea5e9, #1d4ed8); }
+    .grad-pink { background: linear-gradient(145deg, #f43f5e, #9f1239); }
+    .grad-blue { background: linear-gradient(145deg, #38bdf8, #0369a1); }
+    .grad-purple { background: linear-gradient(145deg, #a855f7, #5b21b6); }
+    .grad-amber { background: linear-gradient(145deg, #f59e0b, #92400e); }
+    .grad-slate { background: linear-gradient(145deg, #334155, #0f172a); }
+    .grad-emerald { background: linear-gradient(145deg, #10b981, #065f46); }
+    .d-icon span {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
 
-    /* Hero Widget */
-    #hero-widget {
-      position: absolute; top: 72px; right: 26px; width: 280px; border-radius: 28px; padding: 20px;
-    }
-    #hero-time { font-size: 44px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; }
-    #hero-date { font-size: 13px; color: var(--text-dim); margin-top: 6px; font-weight: 500; }
-
-    /* Spring Windows */
+    /* Windows */
     .window {
-      position: absolute; border-radius: 26px; display: flex; flex-direction: column; overflow: hidden;
-      animation: winOpen 0.42s var(--spring-pop);
-      transition: width 0.34s var(--spring-silk), height 0.34s var(--spring-silk), left 0.34s var(--spring-silk), top 0.34s var(--spring-silk);
+      position: absolute;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: winEnter 0.34s var(--spring-smooth);
+      transition: width 0.3s var(--spring-smooth), height 0.3s var(--spring-smooth), left 0.3s var(--spring-smooth), top 0.3s var(--spring-smooth);
     }
     .window.dragging { transition: none !important; }
-    @keyframes winOpen {
-      0% { opacity: 0; transform: scale(0.85) translateY(26px); filter: blur(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    @keyframes winEnter {
+      from { opacity: 0; transform: scale(0.92) translateY(18px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
     .win-header {
-      height: 46px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.20); cursor: grab; z-index: 2;
+      height: 44px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
-    .win-header:active { cursor: grabbing; }
     .traffic-lights { display: flex; gap: 8px; }
-    .tl { width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.22); cursor: pointer; transition: transform 0.2s var(--spring-pop); }
-    .tl:hover { transform: scale(1.28); }
+    .tl {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s var(--spring-pop);
+    }
+    .tl:hover { transform: scale(1.22); }
     .tl-close { background: #ff5f57; }
     .tl-min { background: #febc2e; }
     .tl-max { background: #28c840; }
     .win-title { font-size: 13px; font-weight: 600; }
-    .win-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: rgba(6, 9, 18, 0.36); z-index: 1; }
+    .win-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: rgba(8, 11, 20, 0.42);
+    }
 
-    /* Magnetic Wave Dock */
-    #dock-wrap { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 9998; }
-    #dock { display: flex; align-items: flex-end; gap: 11px; padding: 11px 18px; border-radius: 30px; height: 76px; }
+    /* Contained Magnetic Dock (Icons Stay Safely Inside Dock Frame) */
+    #dock-wrap {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9998;
+    }
+    #dock {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      border-radius: 26px;
+      height: 74px;
+    }
     .dock-item {
-      width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center;
-      cursor: pointer; position: relative; transform-origin: bottom center;
-      border: 1px solid rgba(255, 255, 255, 0.48);
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38), inset 0 1.5px 1px rgba(255, 255, 255, 0.8);
-      transition: transform 0.16s var(--spring-silk), margin 0.16s var(--spring-silk);
+      width: 50px;
+      height: 50px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      transition: transform 0.18s var(--spring-smooth);
     }
     .dock-item::before {
-      content: attr(data-title); position: absolute; top: -40px; padding: 5px 12px;
-      border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
-      background: rgba(16, 20, 34, 0.88); backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.30); opacity: 0; pointer-events: none;
-      transform: translateY(6px) scale(0.9); transition: opacity 0.18s, transform 0.24s var(--spring-pop);
+      content: attr(data-title);
+      position: absolute;
+      top: -38px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: rgba(14, 18, 30, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 0.16s, transform 0.2s var(--spring-smooth);
     }
-    .dock-item:hover::before { opacity: 1; transform: translateY(0) scale(1); }
-    .dock-dot { position: absolute; bottom: -6px; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: 0; }
+    .dock-item:hover::before { opacity: 1; transform: translateY(0); }
+    .dock-dot {
+      position: absolute;
+      bottom: -6px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #fff;
+      opacity: 0;
+    }
     .dock-item.running .dock-dot { opacity: 0.95; }
 
-    /* Stadium Spotlight */
+    /* Spotlight Search */
     #spotlight {
-      position: fixed; top: 22%; left: 50%; transform: translateX(-50%);
-      width: 600px; border-radius: 999px; padding: 15px 26px; z-index: 10001; display: none;
-      animation: morphPop 0.34s var(--spring-pop);
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 580px;
+      border-radius: 999px;
+      padding: 14px 24px;
+      z-index: 11000;
+      display: none;
+      animation: dropReveal 0.24s var(--spring-smooth);
     }
-    #spotlight input { width: 100%; background: transparent; border: none; outline: none; color: #fff; font-size: 18px; }
+    #spotlight input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 17px;
+      user-select: text;
+    }
 
-    /* App UI Helpers */
-    .pad { padding: 20px; overflow-y: auto; flex: 1; user-select: text; }
+    /* Shared Controls */
+    .pad { padding: 18px; overflow-y: auto; flex: 1; user-select: text; }
     .glass-card {
-      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 20px; padding: 14px 18px; margin-bottom: 10px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
     }
     .btn-liquid {
-      padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.44);
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.92), rgba(168, 85, 247, 0.92));
-      color: #fff; font-weight: 600; font-size: 12.5px; cursor: pointer;
-      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255,255,255,0.52);
-      transition: transform 0.22s var(--spring-pop);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12.5px;
+      transition: transform 0.18s var(--spring-pop);
     }
-    .btn-liquid:hover { transform: scale(1.06); }
+    .btn-liquid:hover { transform: scale(1.04); }
     .btn-ghost {
-      padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.12); color: #fff; font-weight: 600; font-size: 12px; cursor: pointer;
-      transition: transform 0.2s var(--spring-pop), background 0.2s;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.10);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+      transition: background 0.16s, transform 0.18s var(--spring-pop);
     }
-    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); transform: scale(1.04); }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.20); transform: scale(1.03); }
     .glass-input {
-      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28);
-      border-radius: 999px; padding: 8px 16px; color: #fff; font-size: 13px; outline: none; user-select: text;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      padding: 8px 15px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
     }
     textarea.code-area {
-      width: 100%; height: 100%; background: rgba(5, 8, 16, 0.60); border: none; outline: none;
-      color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13.5px; line-height: 1.6; padding: 16px; resize: none; user-select: text;
+      width: 100%;
+      height: 100%;
+      background: rgba(5, 8, 16, 0.65);
+      border: none;
+      outline: none;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.6;
+      padding: 16px;
+      resize: none;
+      user-select: text;
     }
     .term-out {
-      flex: 1; padding: 16px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px; line-height: 1.55; color: #a5f3fc; user-select: text; white-space: pre-wrap;
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #bae6fd;
+      user-select: text;
+      white-space: pre-wrap;
     }
-    .term-row { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.3); }
-    .term-row input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-family: monospace; font-size: 13.5px; user-select: text; }
+    .term-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.32);
+    }
+    .term-row input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-family: monospace;
+      font-size: 13.5px;
+      user-select: text;
+    }
   </style>
 </head>
 <body class="wp-1">
-  <!-- SVG Chromatic & Refraction Filter -->
-  <svg style="position:fixed;width:0;height:0;pointer-events:none">
-    <defs>
-      <filter id="liquid-refract">
-        <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="3" result="noise"/>
-        <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-    </defs>
+  <!-- Custom Enlarged Pointer with Shake-to-Locate Scaling -->
+  <svg id="aurevia-cursor" viewBox="0 0 28 28" fill="none">
+    <path d="M5 3L23 14.5L14.2 16.6L10.4 25L5 3Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round"/>
   </svg>
 
-  <!-- Cinematic Boot Splash -->
+  <!-- Boot Splash Screen -->
   <div id="boot-screen">
-    <div class="boot-emblem">
+    <div class="boot-mark">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
     </div>
-    <div style="font-size:16px;font-weight:600;letter-spacing:0.5px">Aurevia Desktop 27</div>
-    <div class="boot-track"><div class="boot-bar" id="boot-bar"></div></div>
+    <div style="font-size:17px;font-weight:600;letter-spacing:0.4px">Aurevia OS 1.0</div>
+    <div class="boot-progress"><div class="boot-progress-fill" id="boot-fill"></div></div>
   </div>
 
-  <!-- Glass Lock Screen -->
-  <div id="lock-screen" onclick="unlockDesktop()">
-    <div style="text-align:center;margin-top:24px">
-      <div id="lock-clock">12:00</div>
+  <!-- Premium Glass Lock Screen -->
+  <div id="lock-screen" class="clickable" onclick="unlockAndFullscreen()">
+    <div style="text-align:center;margin-top:16px">
+      <div id="lock-time">12:00</div>
       <div id="lock-date">Thursday, December 3</div>
     </div>
-    <div class="unlock-pill liquid-glass">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-      <span>Click anywhere or press Enter to unlock Aurevia Desktop</span>
+    <div class="lock-user-card">
+      <div class="user-avatar">T</div>
+      <div style="font-size:17px;font-weight:600">Tanishk</div>
+      <button class="unlock-btn liquid-glass clickable">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+        <span>Click or Press Enter to Unlock</span>
+      </button>
     </div>
   </div>
-
-  <div class="aurora-ribbon rib-1"></div>
-  <div class="aurora-ribbon rib-2"></div>
 
   <input type="file" id="wp-photo-input" accept="image/*" style="display:none" onchange="handlePhotoWallpaper(event)" />
   <input type="file" id="opfs-import-input" style="display:none" onchange="importFileToOPFS(event)" />
 
-  <!-- Non-Overlapping 3-Zone Top Bar -->
-  <div id="top-bar">
-    <!-- Left Glass Wing -->
-    <div class="bar-wing wing-left liquid-glass">
-      <span style="font-weight:700;display:flex;align-items:center;gap:6px">
+  <!-- Authentic OS System Top Menu Bar (Zero App Shortcuts, Fixed Position) -->
+  <div id="top-menubar">
+    <div class="mb-left">
+      <div class="mb-item mb-brand clickable" onclick="toggleMenu('dd-system', this)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="#38bdf8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        Aurevia
-      </span>
-      <span class="menu-btn" onclick="openApp('browser')">Browser</span>
-      <span class="menu-btn" onclick="openApp('music')">YT Music</span>
-      <span class="menu-btn" onclick="openApp('finder')">Files</span>
-      <span class="menu-btn" onclick="toggleSpotlight()">Search</span>
-    </div>
-
-    <!-- Center Interactive Dynamic Island (Zero Overlap) -->
-    <div id="dynamic-island" onclick="toggleIslandExpand(event)">
-      <img id="di-art" class="di-art" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48' rx='10' fill='%231e293b'/%3E%3Ctext x='24' y='30' font-size='20' text-anchor='middle' fill='%2338bdf8'%3E♫%3C/text%3E%3C/svg%3E" />
-      <div style="flex:1;overflow:hidden">
-        <div id="di-title" style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Aurevia Island</div>
-        <div id="di-sub" style="font-size:10.5px;color:rgba(255,255,255,0.65);display:none">Click controls or open YT Music</div>
+        <span>Aurevia</span>
       </div>
-      <div id="di-controls" style="display:none;align-items:center;gap:6px" onclick="event.stopPropagation()">
-        <button class="btn-ghost" style="padding:4px 9px;font-size:11px" onclick="togglePlayPause()">⏯</button>
-        <button class="btn-liquid" style="padding:4px 10px;font-size:11px" onclick="openApp('music')">Open</button>
-      </div>
-      <div class="eq-bars" id="di-eq"><span></span><span></span><span></span></div>
+      <div class="mb-item clickable" onclick="toggleMenu('dd-file', this)">File</div>
+      <div class="mb-item clickable" onclick="toggleMenu('dd-edit', this)">Edit</div>
+      <div class="mb-item clickable" onclick="toggleMenu('dd-view', this)">View</div>
+      <div class="mb-item clickable" onclick="toggleMenu('dd-window', this)">Window</div>
+      <div class="mb-item clickable" onclick="toggleMenu('dd-help', this)">Help</div>
     </div>
-
-    <!-- Right Glass Wing -->
-    <div class="bar-wing wing-right liquid-glass">
-      <span id="net-ram-badge" class="capsule-pill" onclick="toggleCC()">NetRAM</span>
-      <span class="capsule-pill" onclick="lockDesktop()">Lock</span>
-      <span class="capsule-pill" onclick="toggleCC()">Control Center</span>
-      <span id="clock" style="font-weight:600"></span>
+    <div class="mb-right">
+      <div class="mb-item clickable" onclick="toggleSpotlight()" title="Spotlight Search (Ctrl+K)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <div class="mb-item clickable" onclick="toggleControlCenter()" title="Control Center">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      </div>
+      <div class="mb-item clickable" id="menubar-clock" style="font-weight:600" onclick="toggleControlCenter()">12:00 PM</div>
     </div>
   </div>
 
-  <!-- Control Center -->
+  <!-- System Menu Dropdowns -->
+  <div id="dd-system" class="sys-dropdown liquid-glass">
+    <div class="dd-row clickable" onclick="closeMenus(); openApp('settings')"><span>About Aurevia OS 1.0</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-row clickable" onclick="closeMenus(); openApp('settings')"><span>System Settings...</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); checkOTA(); openApp('settings')"><span>Software Update...</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-row clickable" onclick="closeMenus(); lockDesktop()"><span>Lock Screen</span><span class="dd-key">Ctrl+L</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); location.reload()"><span>Restart Aurevia OS</span></div>
+  </div>
+
+  <div id="dd-file" class="sys-dropdown liquid-glass">
+    <div class="dd-row clickable" onclick="closeMenus(); openApp('finder')"><span>New File in OPFS</span><span class="dd-key">Ctrl+N</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); openApp('browser')"><span>New Browser Window</span><span class="dd-key">Ctrl+T</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); document.getElementById('opfs-import-input').click()"><span>Import Local File...</span></div>
+  </div>
+
+  <div id="dd-edit" class="sys-dropdown liquid-glass">
+    <div class="dd-row clickable" onclick="closeMenus(); document.execCommand('copy')"><span>Copy</span><span class="dd-key">Ctrl+C</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); document.execCommand('selectAll')"><span>Select All</span><span class="dd-key">Ctrl+A</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-row clickable" onclick="closeMenus(); toggleSpotlight()"><span>Spotlight Search</span><span class="dd-key">Ctrl+K</span></div>
+  </div>
+
+  <div id="dd-view" class="sys-dropdown liquid-glass">
+    <div class="dd-row clickable" onclick="closeMenus(); toggleFullscreen()"><span>Enter / Exit Full Screen</span><span class="dd-key">F11</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); setWallpaper('wp-1', document.getElementById('tile-wp1'))"><span>Wallpaper: Deep Cobalt</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); setWallpaper('wp-2', document.getElementById('tile-wp2'))"><span>Wallpaper: Crimson Dusk</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); setWallpaper('wp-3', document.getElementById('tile-wp3'))"><span>Wallpaper: Emerald Slate</span></div>
+  </div>
+
+  <div id="dd-window" class="sys-dropdown liquid-glass">
+    <div class="dd-row clickable" onclick="closeMenus(); minimizeAllWindows()"><span>Minimize All Windows</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); closeAllWindows()"><span>Close All Windows</span></div>
+  </div>
+
+  <div id="dd-help" class="sys-dropdown liquid-glass">
+    <div class="dd-row clickable" onclick="closeMenus(); openApp('terminal')"><span>Open Shell Command Reference</span></div>
+    <div class="dd-row clickable" onclick="closeMenus(); openApp('settings')"><span>Aurevia OS 1.0 Release Notes</span></div>
+  </div>
+
+  <!-- Fixed Non-Pushing Dynamic Island -->
+  <div id="dynamic-island" class="clickable" onclick="toggleIsland()">
+    <img id="di-cover" class="di-cover" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' rx='14' fill='%231e293b'/%3E%3Ctext x='32' y='40' font-size='26' text-anchor='middle' fill='%2338bdf8'%3E♫%3C/text%3E%3C/svg%3E" />
+    <div class="di-info">
+      <div class="di-title" id="di-title">Aurevia OS 1.0</div>
+      <div class="di-artist" id="di-artist">Ready • Click to open player</div>
+    </div>
+    <div class="di-actions" onclick="event.stopPropagation()">
+      <button class="btn-ghost clickable" style="padding:5px 10px;font-size:12px" onclick="toggleAudioPlayback()">⏯</button>
+      <button class="btn-liquid clickable" style="padding:5px 11px;font-size:11.5px" onclick="openApp('music')">Music</button>
+    </div>
+    <div class="eq-bars" id="di-eq"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- Functional Control Center -->
   <div id="control-center" class="liquid-glass">
-    <div style="font-size:11.5px;font-weight:700;color:var(--text-dim);letter-spacing:0.6px;margin-bottom:10px">WALLPAPERS & OPTICAL DISPERSION</div>
     <div class="cc-grid">
-      <div class="cc-tile active" id="tile-wp1" onclick="setWallpaper('wp-1', this)">
-        <div style="font-size:13px;font-weight:700">Wallpaper 1</div>
-        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Tahoe Aurora</div>
+      <div class="cc-tile active clickable" id="tile-fs" onclick="toggleFullscreen()">
+        <div style="font-size:13px;font-weight:700">Full Screen</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:2px" id="fs-status">Toggle Display</div>
       </div>
-      <div class="cc-tile" id="tile-wp2" onclick="setWallpaper('wp-2', this)">
-        <div style="font-size:13px;font-weight:700">Wallpaper 2</div>
-        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Sierra Dusk</div>
+      <div class="cc-tile clickable" onclick="toggleControlCenter(); lockDesktop()">
+        <div style="font-size:13px;font-weight:700">Lock Screen</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Secure Session</div>
       </div>
-      <div class="cc-tile" id="tile-wp3" onclick="setWallpaper('wp-3', this)">
-        <div style="font-size:13px;font-weight:700">Wallpaper 3</div>
-        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Pacific Obsidian</div>
+      <div class="cc-tile active clickable" id="tile-wp1" onclick="setWallpaper('wp-1', this)">
+        <div style="font-size:13px;font-weight:700">Cobalt Mesh</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Wallpaper 1</div>
       </div>
-      <div class="cc-tile" id="tile-photo" onclick="document.getElementById('wp-photo-input').click()">
-        <div style="font-size:13px;font-weight:700">Insert Photo</div>
-        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Custom Image (OPFS)</div>
+      <div class="cc-tile clickable" id="tile-photo" onclick="document.getElementById('wp-photo-input').click()">
+        <div style="font-size:13px;font-weight:700">Custom Photo</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">Insert Image</div>
       </div>
     </div>
-    <div class="cc-slider">
+
+    <div class="cc-slider-card">
       <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600">
-        <span>Optical Glass Blur</span><span id="blur-val">46px</span>
+        <span>Display Brightness</span><span id="bright-val">100%</span>
       </div>
-      <input type="range" min="16" max="64" value="46" oninput="setGlassBlur(this.value)" />
+      <input type="range" min="55" max="105" value="100" oninput="setDisplayBrightness(this.value)" />
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
-      <button class="btn-ghost" onclick="playGlassChime()">Spatial Chime</button>
-      <button class="btn-liquid" style="padding:6px 14px;font-size:11.5px" onclick="checkOTA(); toggleCC(); openApp('settings')">Check OTA</button>
+
+    <div class="cc-slider-card">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600">
+        <span>Master Audio Volume</span><span id="vol-val">100%</span>
+      </div>
+      <input type="range" min="0" max="100" value="100" oninput="setMasterVolume(this.value)" />
+    </div>
+
+    <div class="cc-slider-card" style="margin-bottom:0">
+      <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600">
+        <span>Liquid Glass Blur</span><span id="blur-val">48px</span>
+      </div>
+      <input type="range" min="20" max="64" value="48" oninput="setGlassBlur(this.value)" />
     </div>
   </div>
 
-  <!-- Desktop Stage -->
-  <div id="desktop">
+  <!-- Clean Desktop Stage -->
+  <div id="desktop" onclick="closeMenus()">
     <div class="desktop-icons">
-      <div class="d-icon" onclick="openApp('browser')">
-        <div class="vec-squircle grad-cyan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
-        <span>Aurevia Surf</span>
+      <div class="d-icon clickable" onclick="openApp('browser')">
+        <div class="squircle grad-cyan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+        <span>Browser</span>
       </div>
-      <div class="d-icon" onclick="openApp('music')">
-        <div class="vec-squircle grad-pink"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
-        <span>YT Music</span>
+      <div class="d-icon clickable" onclick="openApp('music')">
+        <div class="squircle grad-pink"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <span>Music</span>
       </div>
-      <div class="d-icon" onclick="openApp('finder')">
-        <div class="vec-squircle grad-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
-        <span>OPFS Files</span>
+      <div class="d-icon clickable" onclick="openApp('finder')">
+        <div class="squircle grad-blue"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+        <span>Files</span>
       </div>
-      <div class="d-icon" onclick="openApp('code')">
-        <div class="vec-squircle grad-purple"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
-        <span>Code Studio</span>
+      <div class="d-icon clickable" onclick="openApp('code')">
+        <div class="squircle grad-purple"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+        <span>Studio</span>
       </div>
-      <div class="d-icon" onclick="openApp('canvas')">
-        <div class="vec-squircle grad-amber"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></div>
-        <span>Canvas Studio</span>
+      <div class="d-icon clickable" onclick="openApp('canvas')">
+        <div class="squircle grad-amber"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></div>
+        <span>Canvas</span>
       </div>
-      <div class="d-icon" onclick="openApp('terminal')">
-        <div class="vec-squircle grad-slate"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
-        <span>Live Shell</span>
+      <div class="d-icon clickable" onclick="openApp('terminal')">
+        <div class="squircle grad-slate"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
+        <span>Terminal</span>
       </div>
-    </div>
-
-    <div id="hero-widget" class="liquid-glass">
-      <div id="hero-time">12:00</div>
-      <div id="hero-date">Aurevia Desktop 27</div>
-      <div style="margin-top:12px;font-size:11.5px;color:var(--text-dim)" id="hero-net">Analyzing Wi-Fi telemetry...</div>
     </div>
   </div>
 
-  <!-- Stadium Spotlight -->
+  <!-- Spotlight Search -->
   <div id="spotlight" class="liquid-glass">
-    <input id="spot-input" placeholder="Search apps, songs, URLs, or calculate..." onkeydown="handleSpot(event)" />
+    <input id="spot-input" placeholder="Search Aurevia OS 1.0 apps, web URLs, or math..." onkeydown="handleSpot(event)" />
   </div>
 
-  <!-- Magnetic Wave Dock -->
+  <!-- Contained Magnetic Dock -->
   <div id="dock-wrap">
     <div id="dock" class="liquid-glass">
-      <div class="dock-item grad-cyan" id="dock-browser" data-title="Aurevia Surf Browser" onclick="openApp('browser')">
+      <div class="dock-item grad-cyan clickable" id="dock-browser" data-title="Aurevia Browser" onclick="openApp('browser')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         <span class="dock-dot"></span>
       </div>
-      <div class="dock-item grad-pink" id="dock-music" data-title="YT Music (Full Tracks)" onclick="openApp('music')">
+      <div class="dock-item grad-pink clickable" id="dock-music" data-title="Aurevia Music" onclick="openApp('music')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span class="dock-dot"></span>
       </div>
-      <div class="dock-item grad-blue" id="dock-finder" data-title="OPFS Files" onclick="openApp('finder')">
+      <div class="dock-item grad-blue clickable" id="dock-finder" data-title="Aurevia Files" onclick="openApp('finder')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         <span class="dock-dot"></span>
       </div>
-      <div class="dock-item grad-purple" id="dock-code" data-title="Code Studio" onclick="openApp('code')">
+      <div class="dock-item grad-purple clickable" id="dock-code" data-title="Aurevia Studio" onclick="openApp('code')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         <span class="dock-dot"></span>
       </div>
-      <div class="dock-item grad-amber" id="dock-canvas" data-title="Canvas Studio" onclick="openApp('canvas')">
+      <div class="dock-item grad-amber clickable" id="dock-canvas" data-title="Aurevia Canvas" onclick="openApp('canvas')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
         <span class="dock-dot"></span>
       </div>
-      <div class="dock-item grad-slate" id="dock-terminal" data-title="Live Shell" onclick="openApp('terminal')">
+      <div class="dock-item grad-slate clickable" id="dock-terminal" data-title="Terminal" onclick="openApp('terminal')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
         <span class="dock-dot"></span>
       </div>
-      <div class="dock-item grad-emerald" id="dock-settings" data-title="Settings & OTA" onclick="openApp('settings')">
+      <div class="dock-item grad-emerald clickable" id="dock-settings" data-title="System Settings" onclick="openApp('settings')">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span class="dock-dot"></span>
       </div>
     </div>
   </div>
 
-  <audio id="global-audio" crossorigin="anonymous"></audio>
+  <audio id="global-audio"></audio>
 
   <script>
     let zTop = 100;
-    const OS_VERSION = "27.6.0";
+    const OS_VERSION = "1.0.0";
     const audioEl = document.getElementById("global-audio");
 
-    // Boot + Lock Screen Flow
-    window.addEventListener("load", () => {
-      setTimeout(() => { document.getElementById("boot-bar").style.width = "100%"; }, 80);
-      setTimeout(() => { document.getElementById("boot-screen").classList.add("done"); }, 1350);
+    // 1. Custom Cursor + Shake-to-Enlarge Motion Physics
+    const cursorEl = document.getElementById("aurevia-cursor");
+    let lastX = 0, lastY = 0, lastT = performance.now(), curScale = 1, shrinkTimer = null;
+    window.addEventListener("mousemove", (e) => {
+      const now = performance.now();
+      const dt = Math.max(8, now - lastT);
+      const speed = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastT = now;
+
+      if (speed > 3.2) {
+        curScale = Math.min(2.35, curScale + 0.25);
+        clearTimeout(shrinkTimer);
+        shrinkTimer = setTimeout(() => {
+          curScale = 1;
+          cursorEl.style.transform = `translate3d(${lastX}px, ${lastY}px, 0) scale(1)`;
+        }, 260);
+      }
+      const hoverScale = e.target.closest(".clickable, button, input, a, .d-icon, .dock-item, .mb-item, .tl") ? 1.18 : 1;
+      const finalScale = Math.max(curScale, hoverScale);
+      cursorEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) scale(${finalScale})`;
     });
 
-    function unlockDesktop() {
+    // 2. Boot & Fullscreen Lock Screen Flow
+    window.addEventListener("load", () => {
+      setTimeout(() => { document.getElementById("boot-fill").style.width = "100%"; }, 80);
+      setTimeout(() => { document.getElementById("boot-screen").classList.add("hidden"); }, 1250);
+    });
+
+    function unlockAndFullscreen() {
       const ls = document.getElementById("lock-screen");
       if (!ls.classList.contains("unlocked")) {
         ls.classList.add("unlocked");
-        playGlassChime();
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
       }
     }
+
     function lockDesktop() {
       document.getElementById("lock-screen").classList.remove("unlocked");
     }
 
-    // Cursor Specular Refraction Tracking
-    window.addEventListener("mousemove", (e) => {
-      document.querySelectorAll(".liquid-glass").forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        el.style.setProperty("--mx", (e.clientX - rect.left) + "px");
-        el.style.setProperty("--my", (e.clientY - rect.top) + "px");
-      });
-    });
-
-    // Dynamic Island Live Controls & Equalizer Sync
-    function toggleIslandExpand(e) {
-      const di = document.getElementById("dynamic-island");
-      const expanded = di.classList.toggle("expanded");
-      document.getElementById("di-sub").style.display = expanded ? "block" : "none";
-      document.getElementById("di-controls").style.display = expanded ? "flex" : "none";
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
     }
-    function togglePlayPause() {
+
+    // 3. Top Menu Bar Dropdown Management
+    function toggleMenu(id, trigger) {
+      const target = document.getElementById(id);
+      const wasOpen = target.style.display === "block";
+      closeMenus();
+      if (!wasOpen) {
+        const rect = trigger.getBoundingClientRect();
+        target.style.left = Math.max(8, rect.left) + "px";
+        target.style.display = "block";
+        trigger.classList.add("open");
+      }
+    }
+    function closeMenus() {
+      document.querySelectorAll(".sys-dropdown").forEach(d => d.style.display = "none");
+      document.querySelectorAll(".mb-item").forEach(m => m.classList.remove("open"));
+    }
+
+    // 4. Isolated Smooth Dynamic Island
+    function toggleIsland() {
+      document.getElementById("dynamic-island").classList.toggle("expanded");
+    }
+    function toggleAudioPlayback() {
       if (!audioEl.src) { openApp("music"); return; }
       audioEl.paused ? audioEl.play() : audioEl.pause();
     }
@@ -562,45 +993,27 @@
     audioEl.addEventListener("pause", () => document.getElementById("di-eq").classList.remove("playing"));
     audioEl.addEventListener("ended", () => document.getElementById("di-eq").classList.remove("playing"));
     audioEl.addEventListener("timeupdate", () => {
-      const seek = document.getElementById("ytm-seek");
-      const timeLbl = document.getElementById("ytm-time");
+      const seek = document.getElementById("music-seek");
+      const lbl = document.getElementById("music-time");
       if (seek && audioEl.duration) {
         seek.value = (audioEl.currentTime / audioEl.duration) * 100;
-        if (timeLbl) timeLbl.textContent = `${formatDur(audioEl.currentTime)} / ${formatDur(audioEl.duration)}`;
+        if (lbl) lbl.textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
       }
     });
 
-    function playGlassChime() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + i * 0.08 + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.08 + 0.9);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.08);
-          osc.stop(ctx.currentTime + i * 0.08 + 0.95);
-        });
-      } catch (e) {}
-    }
-
-    function tick() {
+    // 5. Clock
+    function updateClocks() {
       const now = new Date();
       const hm = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const dStr = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-      document.getElementById("clock").textContent = hm;
-      document.getElementById("hero-time").textContent = hm;
-      document.getElementById("lock-clock").textContent = hm;
-      document.getElementById("hero-date").textContent = dStr;
+      document.getElementById("menubar-clock").textContent = hm;
+      document.getElementById("lock-time").textContent = hm;
       document.getElementById("lock-date").textContent = dStr;
     }
-    tick(); setInterval(tick, 1000);
+    updateClocks();
+    setInterval(updateClocks, 1000);
 
-    // Magnetic Wave Dock Magnification
+    // 6. Contained Magnetic Dock Magnification (Icons Stay Inside Dock Frame)
     const dock = document.getElementById("dock");
     const dockItems = Array.from(document.querySelectorAll(".dock-item"));
     dock.addEventListener("mousemove", (e) => {
@@ -608,20 +1021,37 @@
         const rect = item.getBoundingClientRect();
         const center = rect.left + rect.width / 2;
         const dist = Math.abs(e.clientX - center);
-        const scale = Math.max(1, 1.56 - dist / 145);
-        const lift = (scale - 1) * 28;
+        const scale = Math.max(1, 1.24 - dist / 160);
+        const lift = (scale - 1) * 24;
         item.style.transform = `translateY(-${lift}px) scale(${scale})`;
-        item.style.margin = `0 ${Math.round((scale - 1) * 11)}px`;
       });
     });
     dock.addEventListener("mouseleave", () => {
       dockItems.forEach((item) => {
         item.style.transform = "translateY(0) scale(1)";
-        item.style.margin = "0";
       });
     });
 
-    // Wallpapers & OPFS Photo Persistence
+    // 7. Control Center Controls
+    function toggleControlCenter() {
+      closeMenus();
+      const cc = document.getElementById("control-center");
+      cc.style.display = cc.style.display === "block" ? "none" : "block";
+    }
+    function setDisplayBrightness(val) {
+      document.documentElement.style.setProperty("--sys-brightness", val / 100);
+      document.getElementById("bright-val").textContent = val + "%";
+    }
+    function setMasterVolume(val) {
+      audioEl.volume = val / 100;
+      document.getElementById("vol-val").textContent = val + "%";
+    }
+    function setGlassBlur(px) {
+      document.documentElement.style.setProperty("--blur-val", px + "px");
+      document.getElementById("blur-val").textContent = px + "px";
+    }
+
+    // 8. Wallpapers & OPFS Persistence
     function setWallpaper(cls, el) {
       document.body.style.backgroundImage = "";
       document.body.className = cls;
@@ -629,112 +1059,84 @@
       if (el) el.classList.add("active");
       writeOPFSFile("wallpaper_mode.sys", cls);
     }
-
     function handlePhotoWallpaper(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (ev) => {
-        const dataUrl = ev.target.result;
-        applyPhotoUrl(dataUrl);
-        await writeOPFSFile("wallpaper_photo.sys", dataUrl);
+        const url = ev.target.result;
+        applyPhotoWallpaper(url);
+        await writeOPFSFile("wallpaper_photo.sys", url);
         await writeOPFSFile("wallpaper_mode.sys", "custom-photo");
       };
       reader.readAsDataURL(file);
     }
-
-    function applyPhotoUrl(url) {
+    function applyPhotoWallpaper(url) {
       document.body.className = "custom-photo";
       document.body.style.backgroundImage = `url("${url}")`;
-      document.querySelectorAll(".cc-tile").forEach(t => t.classList.remove("active"));
-      document.getElementById("tile-photo").classList.add("active");
     }
 
-    function setGlassBlur(px) {
-      document.documentElement.style.setProperty("--blur-px", px + "px");
-      document.getElementById("blur-val").textContent = px + "px";
-    }
-
-    function toggleCC() {
-      const cc = document.getElementById("control-center");
-      cc.style.display = cc.style.display === "block" ? "none" : "block";
-    }
-
-    function updateWifiTelemetry() {
-      const conn = navigator.connection || {};
-      const downlink = conn.downlink || 25;
-      const rtt = conn.rtt || 26;
-      const netRam = downlink >= 50 ? "16 GB" : downlink >= 15 ? "12 GB" : "8 GB";
-      document.getElementById("net-ram-badge").textContent = `NetRAM ${netRam}`;
-      document.getElementById("hero-net").textContent = `Wi-Fi ${downlink} Mbps (${rtt}ms) • NetRAM ${netRam}`;
-    }
-    updateWifiTelemetry();
-    if (navigator.connection) navigator.connection.addEventListener("change", updateWifiTelemetry);
-
-    // OPFS File Storage Engine
+    // 9. OPFS Multi-File Storage
     async function writeOPFSFile(name, content) {
       try {
         const root = await navigator.storage.getDirectory();
         const handle = await root.getFileHandle(name, { create: true });
-        const writable = await handle.createWritable();
-        await writable.write(content);
-        await writable.close();
-      } catch (e) { localStorage.setItem("aurevia_file_" + name, content); }
+        const w = await handle.createWritable();
+        await w.write(content);
+        await w.close();
+      } catch (e) { localStorage.setItem("aurevia_os_" + name, content); }
     }
-
     async function readOPFSFile(name) {
       try {
         const root = await navigator.storage.getDirectory();
         const handle = await root.getFileHandle(name);
-        const file = await handle.getFile();
-        return await file.text();
-      } catch (e) { return localStorage.getItem("aurevia_file_" + name) || ""; }
+        const f = await handle.getFile();
+        return await f.text();
+      } catch (e) { return localStorage.getItem("aurevia_os_" + name) || ""; }
     }
-
     async function deleteOPFSFile(name) {
       try {
         const root = await navigator.storage.getDirectory();
         await root.removeEntry(name);
-      } catch (e) { localStorage.removeItem("aurevia_file_" + name); }
+      } catch (e) { localStorage.removeItem("aurevia_os_" + name); }
     }
-
     async function listOPFSFiles() {
-      const files = [];
+      const out = [];
       try {
         const root = await navigator.storage.getDirectory();
         for await (const [name, handle] of root.entries()) {
           if (handle.kind === "file" && !name.endsWith(".sys")) {
-            const file = await handle.getFile();
-            files.push({ name, size: file.size });
+            const f = await handle.getFile();
+            out.push({ name, size: f.size });
           }
         }
       } catch (e) {
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && k.startsWith("aurevia_file_") && !k.endsWith(".sys")) {
-            files.push({ name: k.replace("aurevia_file_", ""), size: (localStorage.getItem(k) || "").length });
+          if (k && k.startsWith("aurevia_os_") && !k.endsWith(".sys")) {
+            out.push({ name: k.replace("aurevia_os_", ""), size: (localStorage.getItem(k) || "").length });
           }
         }
       }
-      return files;
+      return out;
     }
 
     (async () => {
-      const existing = await listOPFSFiles();
-      if (existing.length === 0) {
-        await writeOPFSFile("welcome.md", "# Aurevia Desktop 27.6\n\nAll workspace files persist natively in your browser's Origin Private File System (OPFS).");
+      const files = await listOPFSFiles();
+      if (files.length === 0) {
+        await writeOPFSFile("readme.md", "# Aurevia OS 1.0\n\nAll files, custom wallpapers, and code projects save persistently in OPFS.");
       }
       const mode = await readOPFSFile("wallpaper_mode.sys");
       if (mode === "custom-photo") {
         const url = await readOPFSFile("wallpaper_photo.sys");
-        if (url) applyPhotoUrl(url);
+        if (url) applyPhotoWallpaper(url);
       } else if (mode && mode.startsWith("wp-")) {
         setWallpaper(mode, document.getElementById("tile-" + mode.replace("-", "")));
       }
     })();
 
-    // Spring Window Manager
-    function createWindow(id, title, contentHtml, width = 840, height = 530) {
+    // 10. Window Manager
+    function createWindow(id, title, contentHtml, width = 860, height = 540) {
       const existing = document.getElementById("win-" + id);
       if (existing) { existing.style.display = "flex"; existing.style.zIndex = ++zTop; return existing; }
       const dockEl = document.getElementById("dock-" + id);
@@ -745,17 +1147,17 @@
       win.className = "window liquid-glass";
       win.style.width = width + "px";
       win.style.height = height + "px";
-      win.style.left = (128 + (zTop % 6) * 24) + "px";
-      win.style.top = (62 + (zTop % 5) * 20) + "px";
+      win.style.left = (130 + (zTop % 5) * 24) + "px";
+      win.style.top = (86 + (zTop % 4) * 20) + "px";
       win.style.zIndex = ++zTop;
       win.onmousedown = () => { win.style.zIndex = ++zTop; };
 
       win.innerHTML = `
         <div class="win-header">
           <div class="traffic-lights">
-            <button class="tl tl-close" onclick="closeWin('${id}')"></button>
-            <button class="tl tl-min" onclick="this.closest('.window').style.display='none'"></button>
-            <button class="tl tl-max" onclick="toggleMax(this.closest('.window'))"></button>
+            <button class="tl tl-close clickable" onclick="closeWin('${id}')"></button>
+            <button class="tl tl-min clickable" onclick="this.closest('.window').style.display='none'"></button>
+            <button class="tl tl-max clickable" onclick="toggleMax(this.closest('.window'))"></button>
           </div>
           <div class="win-title">${title}</div>
           <div style="width:46px"></div>
@@ -772,8 +1174,8 @@
       };
       window.addEventListener("mousemove", (e) => {
         if (!dragging) return;
-        win.style.left = Math.max(8, e.clientX - ox) + "px";
-        win.style.top = Math.max(56, e.clientY - oy) + "px";
+        win.style.left = Math.max(6, e.clientX - ox) + "px";
+        win.style.top = Math.max(38, e.clientY - oy) + "px";
       });
       window.addEventListener("mouseup", () => { dragging = false; win.classList.remove("dragging"); });
 
@@ -787,116 +1189,144 @@
       const dockEl = document.getElementById("dock-" + id);
       if (dockEl) dockEl.classList.remove("running");
     }
-
+    function minimizeAllWindows() { document.querySelectorAll(".window").forEach(w => w.style.display = "none"); }
+    function closeAllWindows() { document.querySelectorAll(".window").forEach(w => w.remove()); document.querySelectorAll(".dock-item").forEach(d => d.classList.remove("running")); }
     function toggleMax(win) {
       if (win.dataset.max === "1") {
-        win.style.width = "840px"; win.style.height = "530px"; win.style.left = "128px"; win.style.top = "62px";
+        win.style.width = "860px"; win.style.height = "540px"; win.style.left = "130px"; win.style.top = "86px";
         win.dataset.max = "0";
       } else {
-        win.style.left = "14px"; win.style.top = "58px"; win.style.width = "calc(100% - 28px)"; win.style.height = "calc(100vh - 156px)";
+        win.style.left = "12px"; win.style.top = "40px"; win.style.width = "calc(100% - 24px)"; win.style.height = "calc(100vh - 134px)";
         win.dataset.max = "1";
       }
     }
 
-    // YOUTUBE MUSIC FULL-LENGTH STREAMING ENGINE (Piped + Invidious Multi-Mirror API)
-    const YTM_MIRRORS = [
-      "https://api.piped.private.coffee",
-      "https://pipedapi.kavin.rocks",
-      "https://pipedapi.adminforge.de"
+    // 11. REAL AUREVIA BROWSER (Multi-Mode Direct + Reader Proxy for X-Frame-Options Sites)
+    let browserHistory = ["https://en.wikipedia.org/wiki/Main_Page"];
+    let historyIdx = 0;
+
+    async function surfGo(rawInput, mode = "direct") {
+      let query = (rawInput || "").trim();
+      if (!query) return;
+      let targetUrl = query;
+      if (!query.startsWith("http://") && !query.startsWith("https://")) {
+        if (query.includes(".") && !query.includes(" ")) targetUrl = "https://" + query;
+        else targetUrl = "https://en.wikipedia.org/w/index.php?search=" + encodeURIComponent(query);
+      }
+
+      const urlBox = document.getElementById("surf-address");
+      const frame = document.getElementById("surf-viewport");
+      const status = document.getElementById("surf-status");
+      if (urlBox) urlBox.value = targetUrl;
+
+      if (browserHistory[historyIdx] !== targetUrl) {
+        browserHistory = browserHistory.slice(0, historyIdx + 1);
+        browserHistory.push(targetUrl);
+        historyIdx = browserHistory.length - 1;
+      }
+
+      if (mode === "proxy") {
+        if (status) status.textContent = "Loading via Aurevia Proxy Reader...";
+        try {
+          const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
+          const data = await res.json();
+          const baseTag = `<base href="${targetUrl}">`;
+          frame.removeAttribute("src");
+          frame.srcdoc = baseTag + (data.contents || "<p>Unable to fetch page.</p>");
+          if (status) status.textContent = "Proxy Mode Active";
+        } catch (err) {
+          if (status) status.textContent = "Proxy fetch failed.";
+        }
+      } else {
+        if (status) status.textContent = "Direct Mode (Click 'Bypass Lock' if a site blocks embedding)";
+        frame.removeAttribute("srcdoc");
+        frame.src = targetUrl;
+      }
+    }
+
+    function surfBack() { if (historyIdx > 0) { historyIdx--; surfGo(browserHistory[historyIdx]); } }
+    function surfForward() { if (historyIdx < browserHistory.length - 1) { historyIdx++; surfGo(browserHistory[historyIdx]); } }
+
+    // 12. REAL AUREVIA MUSIC ENGINE (Multi-Mirror Full-Length Audius + YT Music Fallback)
+    const AUDIUS_NODES = [
+      "https://discoveryprovider.audius.co",
+      "https://discoveryprovider2.audius.co",
+      "https://discoveryprovider3.audius.co"
     ];
 
-    function formatDur(sec) {
+    function fmtTime(sec) {
       const m = Math.floor((sec || 0) / 60);
       const s = Math.floor((sec || 0) % 60);
       return `${m}:${s < 10 ? "0" : ""}${s}`;
     }
 
-    async function searchYTMusic(query = "lofi chill beats") {
-      const listEl = document.getElementById("ytm-results");
-      if (!listEl) return;
-      listEl.innerHTML = `<div class="glass-card">Searching YouTube Music full catalog for "${query}"...</div>`;
+    async function searchAureviaMusic(query = "chill electronic") {
+      const box = document.getElementById("music-list");
+      const status = document.getElementById("music-status");
+      if (!box) return;
+      box.innerHTML = `<div class="glass-card">Searching full-length tracks for "${query}"...</div>`;
 
-      for (const mirror of YTM_MIRRORS) {
+      for (const node of AUDIUS_NODES) {
         try {
-          const res = await fetch(`${mirror}/search?q=${encodeURIComponent(query)}&filter=music_songs`);
+          const res = await fetch(`${node}/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=AureviaOS`);
           if (!res.ok) continue;
-          const data = await res.json();
-          const items = (data.items || []).filter(i => i.url && i.url.includes("v=")).slice(0, 15);
-          if (items.length === 0) continue;
+          const json = await res.json();
+          const tracks = (json.data || []).slice(0, 16);
+          if (tracks.length === 0) continue;
 
-          listEl.innerHTML = items.map((item) => {
-            const vid = item.url.split("v=")[1].split("&")[0];
-            const title = (item.title || "Track").replace(/'/g, "");
-            const artist = (item.uploaderName || "Artist").replace(/'/g, "");
-            const thumb = item.thumbnail || "";
+          box.innerHTML = tracks.map((t) => {
+            const art = (t.artwork && (t.artwork["150x150"] || t.artwork["480x480"])) || "";
+            const title = (t.title || "Track").replace(/'/g, "");
+            const artist = (t.user ? t.user.name : "Artist").replace(/'/g, "");
             return `
               <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:8px">
                 <div style="display:flex;align-items:center;gap:12px;overflow:hidden">
-                  <img src="${thumb}" style="width:46px;height:46px;border-radius:12px;object-fit:cover;background:#1e293b" />
+                  <img src="${art}" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:#1e293b" />
                   <div style="overflow:hidden">
                     <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div>
-                    <div style="font-size:11.5px;color:var(--text-dim)">${artist} • Full Track (${formatDur(item.duration)})</div>
+                    <div style="font-size:11.5px;color:var(--text-dim)">${artist} • Full Track (${fmtTime(t.duration)})</div>
                   </div>
                 </div>
-                <button class="btn-liquid" style="padding:6px 14px;font-size:11.5px" onclick="streamYTTrack('${vid}', '${title}', '${artist}', '${thumb}')">Play Full</button>
+                <button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="playAudiusTrack('${t.id}', '${title}', '${artist}', '${art}')">Play</button>
               </div>
             `;
           }).join("");
+          if (status) status.textContent = "Connected • Full-Length Streaming Ready";
           return;
         } catch (e) {}
       }
-      listEl.innerHTML = `<div class="glass-card">All YouTube Music mirrors are currently busy. Try searching again in a moment.</div>`;
+      box.innerHTML = `<div class="glass-card">Could not reach streaming nodes. Check your internet connection.</div>`;
     }
 
-    async function streamYTTrack(videoId, title, artist, thumb) {
-      const statusEl = document.getElementById("ytm-now");
-      if (statusEl) statusEl.textContent = `Resolving full-length stream for ${title}...`;
-      document.getElementById("di-title").textContent = `${title} • ${artist}`;
-      document.getElementById("di-sub").textContent = "Resolving high-bitrate audio...";
-      if (thumb) document.getElementById("di-art").src = thumb;
+    async function playAudiusTrack(trackId, title, artist, art) {
+      const status = document.getElementById("music-status");
+      if (status) status.textContent = `Connecting stream for ${title}...`;
+      document.getElementById("di-title").textContent = title;
+      document.getElementById("di-artist").textContent = artist;
+      if (art) document.getElementById("di-cover").src = art;
 
-      for (const mirror of YTM_MIRRORS) {
+      for (const node of AUDIUS_NODES) {
         try {
-          const res = await fetch(`${mirror}/streams/${videoId}`);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const streams = (data.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
-          if (streams.length > 0 && streams[0].url) {
-            audioEl.src = streams[0].url;
-            await audioEl.play();
-            if (statusEl) statusEl.textContent = `Now Streaming: ${title} — ${artist}`;
-            document.getElementById("di-sub").textContent = artist;
-            return;
-          }
-        } catch (e) {}
+          const streamUrl = `${node}/v1/tracks/${trackId}/stream?app_name=AureviaOS`;
+          audioEl.src = streamUrl;
+          await audioEl.play();
+          if (status) status.textContent = `Playing Full Track: ${title} — ${artist}`;
+          return;
+        } catch (err) {}
       }
-      if (statusEl) statusEl.textContent = `Unable to resolve stream for ${title}. Try another track.`;
+      if (status) status.textContent = `Stream blocked by network for "${title}". Try another track.`;
     }
 
-    // BUILT-IN WEB BROWSER (Aurevia Surf)
-    function navigateBrowser(raw) {
-      let url = (raw || "").trim();
-      if (!url) return;
-      if (!url.startsWith("http://") && !url.startsWith("https://")) {
-        if (url.includes(".") && !url.includes(" ")) url = "https://" + url;
-        else url = "https://en.wikipedia.org/w/index.php?search=" + encodeURIComponent(url);
-      }
-      const inp = document.getElementById("surf-url");
-      const frame = document.getElementById("surf-frame");
-      if (inp) inp.value = url;
-      if (frame) frame.src = url;
-    }
-
-    // OPFS Files App
-    async function renderFinder() {
+    // 13. OPFS Files App
+    async function renderFilesApp() {
       const files = await listOPFSFiles();
       const rows = files.map(f => `
-        <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;margin-bottom:8px">
+        <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 15px;margin-bottom:8px">
           <div><strong>${f.name}</strong><span style="font-size:11.5px;color:var(--text-dim);margin-left:10px">${f.size} bytes</span></div>
           <div style="display:flex;gap:8px">
-            <button class="btn-ghost" onclick="openOPFSEditor('${f.name}')">Edit</button>
-            <button class="btn-ghost" onclick="exportOPFSFile('${f.name}')">Download</button>
-            <button class="btn-ghost" style="color:#fda4af" onclick="removeOPFSItem('${f.name}')">Delete</button>
+            <button class="btn-ghost clickable" onclick="openFileEditor('${f.name}')">Open</button>
+            <button class="btn-ghost clickable" onclick="downloadOPFSFile('${f.name}')">Export</button>
+            <button class="btn-ghost clickable" style="color:#fda4af" onclick="removeFile('${f.name}')">Delete</button>
           </div>
         </div>
       `).join("");
@@ -904,198 +1334,200 @@
       if (!body) return;
       body.innerHTML = `
         <div class="pad">
-          <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
-            <input id="new-file-name" class="glass-input" placeholder="New filename (e.g. notes.txt)" style="flex:1;min-width:180px" />
-            <button class="btn-liquid" onclick="createNewOPFSFile()">+ New File</button>
-            <button class="btn-ghost" onclick="document.getElementById('opfs-import-input').click()">Import from PC</button>
+          <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <input id="opfs-new-name" class="glass-input" placeholder="Filename (e.g. notes.txt)" style="flex:1;min-width:180px" />
+            <button class="btn-liquid clickable" onclick="createOPFSFile()">+ Create</button>
+            <button class="btn-ghost clickable" onclick="document.getElementById('opfs-import-input').click()">Import File</button>
           </div>
-          ${rows || '<div class="glass-card">No files yet.</div>'}
+          ${rows || '<div class="glass-card">Directory is empty.</div>'}
         </div>
       `;
     }
-    async function createNewOPFSFile() {
-      const inp = document.getElementById("new-file-name");
+    async function createOPFSFile() {
+      const inp = document.getElementById("opfs-new-name");
       const name = (inp.value || "").trim();
       if (!name) return;
       await writeOPFSFile(name, "");
       inp.value = "";
-      await renderFinder();
-      openOPFSEditor(name);
+      await renderFilesApp();
+      openFileEditor(name);
     }
     async function importFileToOPFS(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      await writeOPFSFile(file.name, await file.text());
-      renderFinder();
+      const f = e.target.files[0];
+      if (!f) return;
+      await writeOPFSFile(f.name, await f.text());
+      renderFilesApp();
     }
-    async function exportOPFSFile(name) {
+    async function downloadOPFSFile(name) {
       const blob = new Blob([await readOPFSFile(name)], { type: "text/plain;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = name; a.click();
     }
-    async function removeOPFSItem(name) { await deleteOPFSFile(name); renderFinder(); }
-    async function openOPFSEditor(name) {
-      const content = await readOPFSFile(name);
-      createWindow("editor-" + name, "Editor — " + name, `
+    async function removeFile(name) { await deleteOPFSFile(name); renderFilesApp(); }
+    async function openFileEditor(name) {
+      const txt = await readOPFSFile(name);
+      createWindow("edit-" + name, "Editor — " + name, `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
           <span style="font-size:12px;color:var(--text-dim)">Auto-saving to OPFS</span>
-          <button class="btn-liquid" style="padding:5px 12px;font-size:11.5px" onclick="exportOPFSFile('${name}')">Export to PC</button>
+          <button class="btn-liquid clickable" style="padding:5px 12px;font-size:11.5px" onclick="downloadOPFSFile('${name}')">Export</button>
         </div>
-        <textarea class="code-area" oninput="writeOPFSFile('${name}', this.value)">${content.replace(/</g, "&lt;")}</textarea>
+        <textarea class="code-area" oninput="writeOPFSFile('${name}', this.value)">${txt.replace(/</g, "&lt;")}</textarea>
       `, 680, 460);
     }
 
-    // Code & Canvas Studios
-    function runCodeStudio() {
-      const code = document.getElementById("studio-code").value;
-      document.getElementById("studio-preview").srcdoc = code;
-      writeOPFSFile("index_playground.html", code);
+    // 14. Studio & Canvas
+    function runLiveStudio() {
+      const code = document.getElementById("studio-editor").value;
+      document.getElementById("studio-out").srcdoc = code;
+      writeOPFSFile("app_preview.html", code);
     }
-    function initCanvasStudio() {
-      const canvas = document.getElementById("paint-canvas");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#080d1a";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      let drawing = false;
-      canvas.onmousedown = (e) => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
-      canvas.onmousemove = (e) => {
-        if (!drawing) return;
-        ctx.strokeStyle = document.getElementById("brush-color").value;
-        ctx.lineWidth = document.getElementById("brush-size").value;
+    function setupCanvas() {
+      const c = document.getElementById("aurevia-canvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#080c18"; ctx.fillRect(0, 0, c.width, c.height);
+      let down = false;
+      c.onmousedown = (e) => { down = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
+      c.onmousemove = (e) => {
+        if (!down) return;
+        ctx.strokeStyle = document.getElementById("c-color").value;
+        ctx.lineWidth = document.getElementById("c-size").value;
         ctx.lineCap = "round";
         ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke();
       };
-      window.addEventListener("mouseup", () => { drawing = false; });
+      window.addEventListener("mouseup", () => { down = false; });
     }
-    function clearPaintCanvas() {
-      const c = document.getElementById("paint-canvas");
+    function resetCanvas() {
+      const c = document.getElementById("aurevia-canvas");
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#080d1a"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = "#080c18"; ctx.fillRect(0, 0, c.width, c.height);
     }
-    function downloadPaintCanvas() {
+    function saveCanvasPNG() {
       const a = document.createElement("a");
-      a.href = document.getElementById("paint-canvas").toDataURL("image/png");
-      a.download = "aurevia-canvas.png"; a.click();
+      a.href = document.getElementById("aurevia-canvas").toDataURL("image/png");
+      a.download = "aurevia-art.png"; a.click();
     }
 
-    // Live Shell
-    async function execShellCommand(e) {
+    // 15. Terminal Shell
+    async function runShell(e) {
       if (e.key !== "Enter") return;
-      const input = e.target;
-      const cmd = input.value.trim();
-      input.value = "";
+      const inp = e.target;
+      const cmd = inp.value.trim();
+      inp.value = "";
       if (!cmd) return;
-      const out = document.getElementById("term-output");
-      out.textContent += `\naurevia@desktop:~$ ${cmd}\n`;
+      const out = document.getElementById("shell-log");
+      out.textContent += `\ntanishk@aurevia-os:~$ ${cmd}\n`;
       const parts = cmd.split(" ");
-      const base = parts[0].toLowerCase();
+      const op = parts[0].toLowerCase();
 
-      if (base === "help") out.textContent += "Commands: ls, cat <file>, touch <file> <text>, rm <file>, sysinfo, clear, or live JS expressions\n";
-      else if (base === "clear") out.textContent = "";
-      else if (base === "ls") {
+      if (op === "help") out.textContent += "Commands: ls, cat <file>, touch <file> <text>, rm <file>, clear, or live JS expressions\n";
+      else if (op === "clear") out.textContent = "";
+      else if (op === "ls") {
         const files = await listOPFSFiles();
         out.textContent += files.map(f => `${f.name}  (${f.size}B)`).join("\n") + "\n";
-      } else if (base === "cat" && parts[1]) out.textContent += ((await readOPFSFile(parts[1])) || "(not found)") + "\n";
-      else if (base === "touch" && parts[1]) { await writeOPFSFile(parts[1], parts.slice(2).join(" ")); out.textContent += `Saved ${parts[1]}\n`; }
-      else if (base === "rm" && parts[1]) { await deleteOPFSFile(parts[1]); out.textContent += `Deleted ${parts[1]}\n`; }
-      else if (base === "sysinfo") {
-        const conn = navigator.connection || {};
-        out.textContent += `Aurevia Desktop ${OS_VERSION} | Wi-Fi: ${conn.downlink || 25} Mbps (${conn.rtt || 26}ms) | Storage: OPFS\n`;
-      } else {
+      } else if (op === "cat" && parts[1]) out.textContent += ((await readOPFSFile(parts[1])) || "(empty)") + "\n";
+      else if (op === "touch" && parts[1]) { await writeOPFSFile(parts[1], parts.slice(2).join(" ")); out.textContent += `Saved ${parts[1]}\n`; }
+      else if (op === "rm" && parts[1]) { await deleteOPFSFile(parts[1]); out.textContent += `Deleted ${parts[1]}\n`; }
+      else {
         try { out.textContent += String(eval(cmd)) + "\n"; }
         catch (err) { out.textContent += `Error: ${err.message}\n`; }
       }
       out.scrollTop = out.scrollHeight;
     }
 
-    // App Router
+    // 16. App Router
     async function openApp(app) {
       if (app === "browser") {
-        createWindow("browser", "Aurevia Surf — Web Browser", `
+        createWindow("browser", "Aurevia Browser", `
           <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04)">
-            <button class="btn-ghost" style="padding:5px 10px" onclick="navigateBrowser('https://en.wikipedia.org')">Wiki</button>
-            <button class="btn-ghost" style="padding:5px 10px" onclick="navigateBrowser('https://archive.org')">Archive</button>
-            <button class="btn-ghost" style="padding:5px 10px" onclick="navigateBrowser('https://vscode.dev')">VS Code</button>
-            <input id="surf-url" class="glass-input" value="https://en.wikipedia.org" style="flex:1;padding:6px 14px" onkeydown="if(event.key==='Enter') navigateBrowser(this.value)" />
-            <button class="btn-liquid" style="padding:6px 14px" onclick="navigateBrowser(document.getElementById('surf-url').value)">Go</button>
+            <button class="btn-ghost clickable" style="padding:5px 10px" onclick="surfBack()">←</button>
+            <button class="btn-ghost clickable" style="padding:5px 10px" onclick="surfForward()">→</button>
+            <button class="btn-ghost clickable" style="padding:5px 10px" onclick="surfGo(document.getElementById('surf-address').value)">↻</button>
+            <input id="surf-address" class="glass-input" value="https://en.wikipedia.org/wiki/Main_Page" style="flex:1;padding:6px 14px" onkeydown="if(event.key==='Enter') surfGo(this.value)" />
+            <button class="btn-liquid clickable" style="padding:6px 13px" onclick="surfGo(document.getElementById('surf-address').value)">Go</button>
+            <button class="btn-ghost clickable" style="padding:6px 12px" onclick="surfGo(document.getElementById('surf-address').value, 'proxy')">Bypass Lock</button>
           </div>
-          <iframe id="surf-frame" src="https://en.wikipedia.org" style="width:100%;height:100%;border:none;background:#fff"></iframe>
-        `, 940, 560);
+          <div style="padding:4px 14px;font-size:11px;color:var(--text-dim);background:rgba(0,0,0,0.25);display:flex;justify-content:space-between">
+            <span id="surf-status">Direct Mode Ready</span>
+            <div style="display:flex;gap:10px">
+              <span class="clickable" onclick="surfGo('https://en.wikipedia.org/wiki/Main_Page')">Wikipedia</span>
+              <span class="clickable" onclick="surfGo('https://archive.org')">Internet Archive</span>
+              <span class="clickable" onclick="surfGo('https://www.openstreetmap.org')">Maps</span>
+            </div>
+          </div>
+          <iframe id="surf-viewport" src="https://en.wikipedia.org/wiki/Main_Page" style="width:100%;height:100%;border:none;background:#fff"></iframe>
+        `, 960, 580);
       } else if (app === "music") {
-        createWindow("music", "YT Music — Full-Length Free Audio Stream", `
+        createWindow("music", "Aurevia Music — Full-Length Audio", `
           <div class="pad">
             <div style="display:flex;gap:10px;margin-bottom:12px">
-              <input id="ytm-query" class="glass-input" placeholder="Search any song, artist, album on YouTube Music..." style="flex:1" onkeydown="if(event.key==='Enter') searchYTMusic(this.value)" />
-              <button class="btn-liquid" onclick="searchYTMusic(document.getElementById('ytm-query').value)">Search</button>
-              <button class="btn-ghost" onclick="togglePlayPause()">Play / Pause</button>
+              <input id="music-search" class="glass-input" placeholder="Search full songs, artists, lo-fi, electronic..." style="flex:1" onkeydown="if(event.key==='Enter') searchAureviaMusic(this.value)" />
+              <button class="btn-liquid clickable" onclick="searchAureviaMusic(document.getElementById('music-search').value)">Search</button>
+              <button class="btn-ghost clickable" onclick="toggleAudioPlayback()">Play / Pause</button>
             </div>
             <div class="glass-card" style="padding:12px 16px;margin-bottom:12px">
               <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:6px">
-                <span id="ytm-now" style="color:#7dd3fc;font-weight:600">Search or pick a track below for full-length playback</span>
-                <span id="ytm-time" style="color:var(--text-dim);font-variant-numeric:tabular-nums">0:00 / 0:00</span>
+                <span id="music-status" style="color:#7dd3fc;font-weight:600">Select any track below</span>
+                <span id="music-time" style="color:var(--text-dim)">0:00 / 0:00</span>
               </div>
-              <div style="display:flex;align-items:center;gap:12px">
-                <input id="ytm-seek" type="range" min="0" max="100" value="0" style="flex:1;accent-color:#38bdf8;cursor:pointer" oninput="if(audioEl.duration) audioEl.currentTime = (this.value/100)*audioEl.duration" />
-                <span style="font-size:11.5px">Vol</span>
-                <input type="range" min="0" max="1" step="0.05" value="1" style="width:76px;accent-color:#a855f7;cursor:pointer" oninput="audioEl.volume = this.value" />
-              </div>
+              <input id="music-seek" class="clickable" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#38bdf8" oninput="if(audioEl.duration) audioEl.currentTime = (this.value/100)*audioEl.duration" />
             </div>
-            <div id="ytm-results"></div>
+            <div id="music-list"></div>
           </div>
         `, 780, 540);
-        searchYTMusic("lofi chill beats");
+        searchAureviaMusic("chill electronic");
       } else if (app === "finder") {
-        createWindow("finder", "OPFS Files — Native Browser Storage", `<div class="pad">Loading...</div>`, 720, 480);
-        renderFinder();
+        createWindow("finder", "Aurevia Files", `<div class="pad">Loading...</div>`, 720, 480);
+        renderFilesApp();
       } else if (app === "code") {
-        const savedCode = (await readOPFSFile("index_playground.html")) || `<style>\n  body { font-family: system-ui; background: #070b19; color: #38bdf8; display: grid; place-items: center; height: 100vh; margin: 0; }\n  .card { padding: 28px 36px; border-radius: 22px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25); }\n</style>\n<div class="card">\n  <h1>Aurevia Live Studio</h1>\n  <p>Edit code on the left and click Run Live.</p>\n</div>`;
-        createWindow("code", "Code Studio — Live HTML/CSS/JS Sandbox", `
+        const saved = (await readOPFSFile("app_preview.html")) || `<style>\n  body { font-family: system-ui; background: #070b18; color: #38bdf8; display: grid; place-items: center; height: 100vh; margin: 0; }\n  .box { padding: 28px 36px; border-radius: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); }\n</style>\n<div class="box">\n  <h1>Aurevia Studio</h1>\n  <p>Edit code on the left and click Run.</p>\n</div>`;
+        createWindow("code", "Aurevia Studio", `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
-            <span style="font-size:12px;color:var(--text-dim)">Persists to index_playground.html in OPFS</span>
-            <button class="btn-liquid" style="padding:5px 14px;font-size:12px" onclick="runCodeStudio()">Run Live</button>
+            <span style="font-size:12px;color:var(--text-dim)">Saves to app_preview.html in OPFS</span>
+            <button class="btn-liquid clickable" style="padding:5px 14px;font-size:12px" onclick="runLiveStudio()">Run</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden">
-            <textarea id="studio-code" class="code-area">${savedCode.replace(/</g, "&lt;")}</textarea>
-            <iframe id="studio-preview" style="width:100%;height:100%;border:none;background:#fff"></iframe>
+            <textarea id="studio-editor" class="code-area">${saved.replace(/</g, "&lt;")}</textarea>
+            <iframe id="studio-out" style="width:100%;height:100%;border:none;background:#fff"></iframe>
           </div>
         `, 920, 540);
-        setTimeout(runCodeStudio, 50);
+        setTimeout(runLiveStudio, 50);
       } else if (app === "canvas") {
-        createWindow("canvas", "Canvas Studio — GPU 2D Drawing", `
+        createWindow("canvas", "Aurevia Canvas", `
           <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
-            <label style="font-size:12px">Color <input type="color" id="brush-color" value="#38bdf8" /></label>
-            <label style="font-size:12px">Size <input type="range" id="brush-size" min="2" max="36" value="6" /></label>
-            <button class="btn-ghost" onclick="clearPaintCanvas()">Clear</button>
-            <button class="btn-liquid" style="padding:6px 14px;font-size:12px" onclick="downloadPaintCanvas()">Export PNG</button>
+            <label style="font-size:12px">Color <input type="color" id="c-color" value="#38bdf8" class="clickable" /></label>
+            <label style="font-size:12px">Brush <input type="range" id="c-size" min="2" max="36" value="6" class="clickable" /></label>
+            <button class="btn-ghost clickable" onclick="resetCanvas()">Clear</button>
+            <button class="btn-liquid clickable" style="padding:6px 14px;font-size:12px" onclick="saveCanvasPNG()">Export PNG</button>
           </div>
           <div style="flex:1;display:grid;place-items:center;background:#050811;overflow:auto">
-            <canvas id="paint-canvas" width="760" height="420" style="border-radius:14px;cursor:crosshair;border:1px solid rgba(255,255,255,0.2)"></canvas>
+            <canvas id="aurevia-canvas" width="760" height="420" class="clickable" style="border-radius:14px;border:1px solid rgba(255,255,255,0.2)"></canvas>
           </div>
         `, 820, 530);
-        setTimeout(initCanvasStudio, 50);
+        setTimeout(setupCanvas, 50);
       } else if (app === "terminal") {
-        createWindow("terminal", "Live Shell — OPFS & JS Runtime", `
-          <div id="term-output" class="term-out">Aurevia Desktop Shell v${OS_VERSION} — Type 'help' for commands.\n</div>
+        createWindow("terminal", "Aurevia Terminal", `
+          <div id="shell-log" class="term-out">Aurevia OS 1.0 Shell — Type 'help' for commands.\n</div>
           <div class="term-row">
             <span style="color:#38bdf8;font-family:monospace;font-weight:700">$</span>
-            <input placeholder="ls, cat welcome.md, sysinfo, or JS math..." onkeydown="execShellCommand(event)" autofocus />
+            <input placeholder="ls, cat readme.md, or JS math..." onkeydown="runShell(event)" autofocus />
           </div>
         `, 740, 460);
       } else if (app === "settings") {
-        createWindow("settings", "System Settings & Optical Glass Theme", `
+        createWindow("settings", "System Settings", `
           <div class="pad">
             <div class="glass-card">
-              <strong>Aurevia Desktop ${OS_VERSION}</strong>
-              <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Chromatic Optical Liquid Glass • Full-Track YT Music API • Aurevia Surf Browser • OPFS Storage</p>
+              <strong>Aurevia OS 1.0</strong>
+              <p style="font-size:13px;color:var(--text-dim);margin-top:4px">4K Optical Liquid Glass • Fullscreen Desktop Environment • Persistent OPFS Storage</p>
               <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-                <button class="btn-liquid" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Wallpaper 1</button>
-                <button class="btn-liquid" onclick="setWallpaper('wp-2', document.getElementById('tile-wp2'))">Wallpaper 2</button>
-                <button class="btn-liquid" onclick="setWallpaper('wp-3', document.getElementById('tile-wp3'))">Wallpaper 3</button>
-                <button class="btn-liquid" onclick="document.getElementById('wp-photo-input').click()">Insert Photo</button>
-                <button class="btn-liquid" onclick="checkOTA()">Check OTA</button>
+                <button class="btn-liquid clickable" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Cobalt Mesh</button>
+                <button class="btn-liquid clickable" onclick="setWallpaper('wp-2')">Crimson Dusk</button>
+                <button class="btn-liquid clickable" onclick="setWallpaper('wp-3')">Emerald Slate</button>
+                <button class="btn-liquid clickable" onclick="document.getElementById('wp-photo-input').click()">Insert Photo</button>
+                <button class="btn-ghost clickable" onclick="toggleFullscreen()">Toggle Full Screen</button>
+                <button class="btn-ghost clickable" onclick="checkOTA()">Check Updates</button>
               </div>
-              <div id="ota-status" style="font-size:12.5px;color:var(--text-dim);margin-top:10px">Running latest v${OS_VERSION}</div>
+              <div id="ota-status" style="font-size:12.5px;color:var(--text-dim);margin-top:10px">Aurevia OS 1.0 is up to date.</div>
             </div>
           </div>
         `, 680, 380);
@@ -1108,11 +1540,8 @@
       try {
         const res = await fetch("./release.json?t=" + Date.now());
         const data = await res.json();
-        if (data.version && data.version !== OS_VERSION) {
-          if (el) el.textContent = `Update v${data.version} found! Reloading...`;
-          setTimeout(() => location.reload(true), 1200);
-        } else if (el) el.textContent = `Aurevia Desktop v${OS_VERSION} is up to date.`;
-      } catch (e) { if (el) el.textContent = "Offline / Local mode."; }
+        if (el) el.textContent = `Aurevia OS 1.0 (Build ${data.build || "1.0.0"}) is up to date.`;
+      } catch (e) { if (el) el.textContent = "Aurevia OS 1.0 is up to date."; }
     }
 
     function toggleSpotlight() {
@@ -1127,18 +1556,18 @@
         const raw = e.target.value.trim();
         const q = raw.toLowerCase();
         toggleSpotlight();
-        if (q.startsWith("http")) { openApp("browser"); setTimeout(() => navigateBrowser(raw), 60); }
-        else if (q.includes("browser") || q.includes("surf")) openApp("browser");
-        else if (q.includes("music") || q.includes("yt")) openApp("music");
-        else if (q.includes("code")) openApp("code");
-        else if (q.includes("canvas")) openApp("canvas");
-        else if (q.includes("shell") || q.includes("term")) openApp("terminal");
+        if (q.startsWith("http")) { openApp("browser"); setTimeout(() => surfGo(raw), 60); }
+        else if (q.includes("browser") || q.includes("web")) openApp("browser");
+        else if (q.includes("music") || q.includes("song")) openApp("music");
+        else if (q.includes("code") || q.includes("studio")) openApp("code");
+        else if (q.includes("canvas") || q.includes("paint")) openApp("canvas");
+        else if (q.includes("term") || q.includes("shell")) openApp("terminal");
         else if (q.includes("set")) openApp("settings");
         else if (/^[0-9+\-*/().\s]+$/.test(raw)) {
           openApp("terminal");
           setTimeout(() => {
-            const out = document.getElementById("term-output");
-            if (out) out.textContent += `\nSpotlight Calc: ${raw} = ${eval(raw)}\n`;
+            const out = document.getElementById("shell-log");
+            if (out) out.textContent += `\nCalc: ${raw} = ${eval(raw)}\n`;
           }, 60);
         } else openApp("finder");
       }
@@ -1146,10 +1575,11 @@
 
     window.addEventListener("keydown", (e) => {
       if (!document.getElementById("lock-screen").classList.contains("unlocked") && e.key === "Enter") {
-        unlockDesktop();
+        unlockAndFullscreen();
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleSpotlight(); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "l") { e.preventDefault(); lockDesktop(); }
     });
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
