@@ -433,6 +433,43 @@ function buildContainedHtml(rawHtml, baseUrl) {
   `;
   return interceptor + cleaned;
 }
+async function fetchProxiedHtml(targetUrl) {
+  const fetchFast = (url) => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 4000);
+    return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(t));
+  };
+
+  const tasks = [
+    async () => {
+      const r = await fetchFast(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`);
+      if (!r.ok) throw new Error("fail");
+      const text = await r.text();
+      if (text.length < 150) throw new Error("empty");
+      return text;
+    },
+    async () => {
+      const r = await fetchFast(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`);
+      if (!r.ok) throw new Error("fail");
+      const text = await r.text();
+      if (text.length < 150) throw new Error("empty");
+      return text;
+    },
+    async () => {
+      const r = await fetchFast(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
+      if (!r.ok) throw new Error("fail");
+      const j = await r.json();
+      if (!j.contents || j.contents.length < 150) throw new Error("empty");
+      return j.contents;
+    }
+  ];
+
+  try {
+    return await Promise.any(tasks.map(fn => fn()));
+  } catch (e) {
+    return null;
+  }
+}
 
 async function chromeNavigate(rawInput) {
   const query = (rawInput || "").trim();
@@ -447,71 +484,57 @@ async function chromeNavigate(rawInput) {
   const isUrl = query.startsWith("http://") || query.startsWith("https://") || (query.includes(".") && !query.includes(" "));
 
   if (!isUrl) {
-    // Render real clickable web search results natively (Zero Google redirector / X-Frame-Options blocks)
+    // Real web search via DuckDuckGo HTML (NO Wikipedia fallback)
     if (tab) { tab.title = query; tab.query = query; tab.url = ""; renderChromeTabs(); }
     if (urlBox) urlBox.value = query;
     if (frame) frame.style.display = "none";
     if (resultsPane) {
       resultsPane.style.display = "block";
-      resultsPane.innerHTML = `<div class="glass-card">Searching the web for "${query}"...</div>`;
+      resultsPane.innerHTML = `<div class="glass-card">Searching web for "${query}"...</div>`;
     }
-    if (status) status.textContent = `Search Results: ${query}`;
+    if (status) status.textContent = `Web Search: ${query}`;
 
-    try {
-      // Fetch DuckDuckGo HTML search via proxy and parse real web links + Wikipedia OpenSearch
-      const [ddgHtml, wikiRes] = await Promise.all([
-        fetchProxiedHtml(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`),
-        fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&origin=*`).then(r => r.json()).catch(() => [query, [], [], []])
-      ]);
+    const ddgHtml = await fetchProxiedHtml(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`);
+    if (ddgHtml && resultsPane) {
+      const doc = new DOMParser().parseFromString(ddgHtml, "text/html");
+      const cards = [];
+      doc.querySelectorAll(".result").forEach((el) => {
+        const a = el.querySelector("a.result__a");
+        const snippet = el.querySelector(".result__snippet");
+        if (!a) return;
+        let href = a.getAttribute("href") || "";
+        if (href.includes("uddg=")) {
+          try { href = decodeURIComponent(href.split("uddg=")[1].split("&")[0]); } catch (e) {}
+        }
+        if (href.startsWith("http")) {
+          cards.push({ title: a.textContent.trim(), url: href, desc: snippet ? snippet.textContent.trim() : href });
+        }
+      });
 
-      let cards = [];
-
-      if (ddgHtml) {
-        const doc = new DOMParser().parseFromString(ddgHtml, "text/html");
-        doc.querySelectorAll(".result").forEach((el) => {
-          const a = el.querySelector("a.result__a");
-          const snippet = el.querySelector(".result__snippet");
-          if (!a) return;
-          let href = a.getAttribute("href") || "";
-          if (href.includes("uddg=")) {
-            try { href = decodeURIComponent(href.split("uddg=")[1].split("&")[0]); } catch (e) {}
-          }
-          if (href.startsWith("http")) {
-            cards.push({
-              title: a.textContent.trim(),
-              url: href,
-              desc: snippet ? snippet.textContent.trim() : href
-            });
-          }
-        });
-      }
-
-      const wTitles = wikiRes[1] || [];
-      const wDescs = wikiRes[2] || [];
-      const wLinks = wikiRes[3] || [];
-      for (let i = 0; i < wTitles.length; i++) {
-        cards.push({ title: wTitles[i], url: wLinks[i], desc: wDescs[i] || wLinks[i] });
-      }
-
-      if (cards.length === 0) {
-        resultsPane.innerHTML = `<div class="glass-card">No results returned. Enter any direct URL (e.g. <code>https://example.com</code>) in the bar above.</div>`;
+      if (cards.length > 0) {
+        resultsPane.innerHTML = cards.slice(0, 14).map(c => `
+          <div class="glass-card clickable" onclick="chromeNavigate('${c.url.replace(/'/g, "")}')">
+            <div style="font-size:14.5px;font-weight:600;color:#60a5fa">${c.title}</div>
+            <div style="font-size:11px;color:#34d399;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.url}</div>
+            <p style="font-size:12.5px;color:var(--text-dim);margin-top:5px;line-height:1.45">${c.desc}</p>
+          </div>
+        `).join("");
         return;
       }
+    }
 
-      resultsPane.innerHTML = cards.slice(0, 12).map(c => `
-        <div class="glass-card clickable" onclick="chromeNavigate('${c.url.replace(/'/g, "")}')">
-          <div style="font-size:14.5px;font-weight:600;color:#60a5fa">${c.title}</div>
-          <div style="font-size:11px;color:#34d399;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.url}</div>
-          <p style="font-size:12.5px;color:var(--text-dim);margin-top:5px;line-height:1.45">${c.desc}</p>
-        </div>
-      `).join("");
-    } catch (e) {
-      if (resultsPane) resultsPane.innerHTML = `<div class="glass-card">Search failed. Check connection.</div>`;
+    // Fallback to live Google Search iframe if public proxies are rate-limited
+    if (resultsPane) resultsPane.style.display = "none";
+    if (frame) {
+      frame.style.display = "block";
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+      frame.removeAttribute("srcdoc");
+      frame.src = `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
     }
     return;
   }
 
-  // Open any URL inside the same Chrome window via multi-proxy renderer
+  // Open URL inside Chrome via parallel proxy race
   const targetUrl = query.startsWith("http") ? query : "https://" + query;
   if (tab) {
     try { tab.title = new URL(targetUrl).hostname; } catch (e) { tab.title = targetUrl; }
@@ -528,14 +551,14 @@ async function chromeNavigate(rawInput) {
     frame.removeAttribute("sandbox");
     frame.removeAttribute("src");
     frame.srcdoc = buildContainedHtml(rawHtml, targetUrl);
-    if (status) status.textContent = `Loaded inside Chrome: ${targetUrl}`;
+    if (status) status.textContent = `Loaded: ${targetUrl}`;
     return;
   }
 
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
   frame.removeAttribute("srcdoc");
   frame.src = targetUrl;
-  if (status) status.textContent = `Direct View: ${targetUrl}`;
+  if (status) status.textContent = `Direct Frame: ${targetUrl}`;
 }
 // 10. FILES & .EXE / .APK PACKAGE RUNNER
 async function renderFilesApp() {
