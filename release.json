@@ -1,8 +1,8 @@
-﻿{
+{
   "name": "Aurevia Desktop",
-  "version": "27.1.0",
-  "build": 20261203,
+  "version": "27.3.0",
+  "build": 202612033,
   "channel": "stable",
-  "changelog": "Aurevia Desktop 27.1: Liquid Glass 2.0 compositor, multi-runtime Wasm/PWA app launcher, OPFS instant state persistence, and Wi-Fi NetRAM scaling.",
+  "changelog": "Aurevia Desktop 27.3: Liquid Glass 2.0 specular caustics, magnetic wave dock, Wallpaper 1/2/3 + custom photo wallpaper persistence in OPFS, and Control Center blur slider.",
   "assets": ["index.html", "sw.js", "release.json"]
 }
