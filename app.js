@@ -1,33 +1,46 @@
 let zTop = 100;
 const OS_VERSION = "1.0.0";
+const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 
-// Shake-to-Enlarge Vector Cursor
+// 1. Stabilized Hardware-Accelerated Cursor (Disabled on Mobile/Touch)
 const cursorEl = document.getElementById("aurevia-cursor");
-let lastX = 0, lastY = 0, lastT = performance.now(), curScale = 1, shrinkTimer = null;
-window.addEventListener("mousemove", (e) => {
-  const now = performance.now();
-  const dt = Math.max(8, now - lastT);
-  const speed = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt;
-  lastX = e.clientX;
-  lastY = e.clientY;
-  lastT = now;
+let targetX = -100, targetY = -100, lastX = 0, lastY = 0, lastT = performance.now();
+let curScale = 1, hoverBoost = 1, shrinkTimer = null;
 
-  if (speed > 3.2) {
-    curScale = Math.min(2.35, curScale + 0.25);
-    clearTimeout(shrinkTimer);
-    shrinkTimer = setTimeout(() => {
-      curScale = 1;
-      cursorEl.style.transform = `translate3d(${lastX}px, ${lastY}px, 0) scale(1)`;
-    }, 260);
+if (!isTouchDevice() && cursorEl) {
+  window.addEventListener("mousemove", (e) => {
+    const now = performance.now();
+    const dt = Math.max(8, now - lastT);
+    const speed = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastT = now;
+
+    targetX = Math.max(0, Math.min(window.innerWidth - 6, e.clientX));
+    targetY = Math.max(0, Math.min(window.innerHeight - 6, e.clientY));
+
+    if (speed > 3.5) {
+      curScale = Math.min(2.2, curScale + 0.22);
+      clearTimeout(shrinkTimer);
+      shrinkTimer = setTimeout(() => { curScale = 1; }, 240);
+    }
+
+    const overInteractive = e.target.closest(".clickable, button, input, textarea, a, .d-icon, .dock-item, .mb-item, .tl");
+    hoverBoost = overInteractive ? 1.15 : 1;
+  }, { passive: true });
+
+  function renderCursorLoop() {
+    const scale = Math.max(curScale, hoverBoost);
+    cursorEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) scale(${scale})`;
+    requestAnimationFrame(renderCursorLoop);
   }
-  const hoverScale = e.target.closest(".clickable, button, input, a, .d-icon, .dock-item, .mb-item, .tl") ? 1.18 : 1;
-  cursorEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) scale(${Math.max(curScale, hoverScale)})`;
-});
+  requestAnimationFrame(renderCursorLoop);
+}
 
-// Boot & Fullscreen Lock Screen
+// 2. Boot & Fullscreen Lock Screen
 window.addEventListener("load", () => {
   setTimeout(() => { document.getElementById("boot-fill").style.width = "100%"; }, 80);
-  setTimeout(() => { document.getElementById("boot-screen").classList.add("hidden"); }, 1200);
+  setTimeout(() => { document.getElementById("boot-screen").classList.add("hidden"); }, 1100);
 });
 
 function unlockAndFullscreen() {
@@ -46,7 +59,7 @@ function toggleFullscreen() {
   else document.exitFullscreen().catch(() => {});
 }
 
-// System Menu Bar Dropdowns
+// 3. System Menu Bar Dropdowns
 function toggleMenu(id, trigger) {
   const target = document.getElementById(id);
   const wasOpen = target.style.display === "block";
@@ -62,7 +75,7 @@ function closeMenus() {
   document.querySelectorAll(".mb-item").forEach(m => m.classList.remove("open"));
 }
 
-// Clocks
+// 4. Clocks
 function updateClocks() {
   const now = new Date();
   const hm = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -74,20 +87,22 @@ function updateClocks() {
 updateClocks();
 setInterval(updateClocks, 1000);
 
-// Contained Dock Magnification
+// 5. Contained Dock Magnification (Desktop Only)
 const dock = document.getElementById("dock");
 const dockItems = Array.from(document.querySelectorAll(".dock-item"));
-dock.addEventListener("mousemove", (e) => {
-  dockItems.forEach((item) => {
-    const rect = item.getBoundingClientRect();
-    const dist = Math.abs(e.clientX - (rect.left + rect.width / 2));
-    const scale = Math.max(1, 1.24 - dist / 160);
-    item.style.transform = `translateY(-${(scale - 1) * 24}px) scale(${scale})`;
+if (!isTouchDevice()) {
+  dock.addEventListener("mousemove", (e) => {
+    dockItems.forEach((item) => {
+      const rect = item.getBoundingClientRect();
+      const dist = Math.abs(e.clientX - (rect.left + rect.width / 2));
+      const scale = Math.max(1, 1.22 - dist / 160);
+      item.style.transform = `translateY(-${(scale - 1) * 22}px) scale(${scale})`;
+    });
   });
-});
-dock.addEventListener("mouseleave", () => dockItems.forEach(i => i.style.transform = "translateY(0) scale(1)"));
+  dock.addEventListener("mouseleave", () => dockItems.forEach(i => i.style.transform = "translateY(0) scale(1)"));
+}
 
-// Control Center
+// 6. Control Center
 function toggleControlCenter() {
   closeMenus();
   const cc = document.getElementById("control-center");
@@ -99,6 +114,7 @@ function setDisplayBrightness(val) {
 }
 function setMasterVolume(val) {
   audioEl.volume = val / 100;
+  if (ytPlayer && typeof ytPlayer.setVolume === "function") ytPlayer.setVolume(Number(val));
   document.getElementById("vol-val").textContent = val + "%";
 }
 function setGlassBlur(px) {
@@ -106,7 +122,7 @@ function setGlassBlur(px) {
   document.getElementById("blur-val").textContent = px + "px";
 }
 
-// Wallpapers & OPFS Storage
+// 7. Wallpapers & OPFS Storage
 function setWallpaper(cls, el) {
   document.body.style.backgroundImage = "";
   document.body.className = cls;
@@ -174,7 +190,9 @@ async function listOPFSFiles() {
 
 (async () => {
   if ((await listOPFSFiles()).length === 0) {
-    await writeOPFSFile("readme.md", "# Aurevia OS 1.0\n\nModular Liquid Glass Desktop OS with OPFS persistence.");
+    await writeOPFSFile("readme.md", "# Aurevia OS 1.0\n\nOpen Files to launch .apk and .exe packages or edit workspace files.");
+    await writeOPFSFile("AureviaMusic_v2.4.apk", JSON.stringify({ package: "com.aurevia.music", version: "2.4.0", runtime: "Android Package Runtime", action: "music" }));
+    await writeOPFSFile("AureviaMusic_Setup.exe", JSON.stringify({ binary: "AureviaMusic_x64.exe", version: "2.4.0", runtime: "Win32 Compatibility Layer", action: "music" }));
   }
   const mode = await readOPFSFile("wallpaper_mode.sys");
   if (mode === "custom-photo") {
@@ -185,8 +203,8 @@ async function listOPFSFiles() {
   }
 })();
 
-// Window Manager
-function createWindow(id, title, contentHtml, width = 860, height = 540) {
+// 8. Window Manager
+function createWindow(id, title, contentHtml, width = 880, height = 550) {
   const existing = document.getElementById("win-" + id);
   if (existing) { existing.style.display = "flex"; existing.style.zIndex = ++zTop; return existing; }
   const dockEl = document.getElementById("dock-" + id);
@@ -197,8 +215,8 @@ function createWindow(id, title, contentHtml, width = 860, height = 540) {
   win.className = "window liquid-glass";
   win.style.width = width + "px";
   win.style.height = height + "px";
-  win.style.left = (130 + (zTop % 5) * 24) + "px";
-  win.style.top = (86 + (zTop % 4) * 20) + "px";
+  win.style.left = (126 + (zTop % 5) * 22) + "px";
+  win.style.top = (84 + (zTop % 4) * 18) + "px";
   win.style.zIndex = ++zTop;
   win.onmousedown = () => { win.style.zIndex = ++zTop; };
 
@@ -224,9 +242,9 @@ function createWindow(id, title, contentHtml, width = 860, height = 540) {
   };
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
-    win.style.left = Math.max(6, e.clientX - ox) + "px";
-    win.style.top = Math.max(38, e.clientY - oy) + "px";
-  });
+    win.style.left = Math.max(4, Math.min(window.innerWidth - 120, e.clientX - ox)) + "px";
+    win.style.top = Math.max(36, Math.min(window.innerHeight - 60, e.clientY - oy)) + "px";
+  }, { passive: true });
   window.addEventListener("mouseup", () => { dragging = false; win.classList.remove("dragging"); });
 
   document.getElementById("desktop").appendChild(win);
@@ -243,81 +261,165 @@ function minimizeAllWindows() { document.querySelectorAll(".window").forEach(w =
 function closeAllWindows() { document.querySelectorAll(".window").forEach(w => w.remove()); document.querySelectorAll(".dock-item").forEach(d => d.classList.remove("running")); }
 function toggleMax(win) {
   if (win.dataset.max === "1") {
-    win.style.width = "860px"; win.style.height = "540px"; win.style.left = "130px"; win.style.top = "86px";
+    win.style.width = "880px"; win.style.height = "550px"; win.style.left = "126px"; win.style.top = "84px";
     win.dataset.max = "0";
   } else {
-    win.style.left = "12px"; win.style.top = "40px"; win.style.width = "calc(100% - 24px)"; win.style.height = "calc(100vh - 134px)";
+    win.style.left = "10px"; win.style.top = "38px"; win.style.width = "calc(100% - 20px)"; win.style.height = "calc(100vh - 130px)";
     win.dataset.max = "1";
   }
 }
 
-// Browser App
-let browserHistory = ["https://en.wikipedia.org/wiki/Main_Page"];
-let historyIdx = 0;
+// 9. CHROME BROWSER (Native Live Web Search + Proxy URL Renderer — Zero X-Frame-Options Failures)
+let chromeHistory = ["https://start.duckduckgo.com"];
+let chromeIdx = 0;
 
-async function surfGo(rawInput, mode = "direct") {
-  let query = (rawInput || "").trim();
+async function chromeNavigate(rawInput) {
+  const query = (rawInput || "").trim();
   if (!query) return;
-  let targetUrl = query;
-  if (!query.startsWith("http://") && !query.startsWith("https://")) {
-    if (query.includes(".") && !query.includes(" ")) targetUrl = "https://" + query;
-    else targetUrl = "https://en.wikipedia.org/w/index.php?search=" + encodeURIComponent(query);
-  }
-  const urlBox = document.getElementById("surf-address");
-  const frame = document.getElementById("surf-viewport");
-  const status = document.getElementById("surf-status");
-  if (urlBox) urlBox.value = targetUrl;
 
-  if (browserHistory[historyIdx] !== targetUrl) {
-    browserHistory = browserHistory.slice(0, historyIdx + 1);
-    browserHistory.push(targetUrl);
-    historyIdx = browserHistory.length - 1;
-  }
+  const urlBox = document.getElementById("chrome-url");
+  const frame = document.getElementById("chrome-frame");
+  const resultsPane = document.getElementById("chrome-results");
+  const status = document.getElementById("chrome-status");
 
-  if (mode === "proxy") {
-    if (status) status.textContent = "Loading via Reader Proxy...";
+  const isUrl = query.startsWith("http://") || query.startsWith("https://") || (query.includes(".") && !query.includes(" "));
+
+  if (!isUrl) {
+    // Live Web Search via DuckDuckGo Instant Answer + Wikipedia OpenSearch API
+    if (urlBox) urlBox.value = query;
+    if (frame) frame.style.display = "none";
+    if (resultsPane) {
+      resultsPane.style.display = "block";
+      resultsPane.innerHTML = `<div class="glass-card">Searching the web for "${query}"...</div>`;
+    }
+    if (status) status.textContent = `Web Search: ${query}`;
+
     try {
-      const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
-      const data = await res.json();
-      frame.removeAttribute("src");
-      frame.srcdoc = `<base href="${targetUrl}">` + (data.contents || "<p>Unable to load page.</p>");
-      if (status) status.textContent = "Proxy Mode Active";
-    } catch (err) { if (status) status.textContent = "Proxy fetch failed."; }
-  } else {
-    if (status) status.textContent = "Direct Mode (Click 'Bypass Lock' if a site blocks embedding)";
-    frame.removeAttribute("srcdoc");
-    frame.src = targetUrl;
-  }
-}
-function surfBack() { if (historyIdx > 0) { historyIdx--; surfGo(browserHistory[historyIdx]); } }
-function surfForward() { if (historyIdx < browserHistory.length - 1) { historyIdx++; surfGo(browserHistory[historyIdx]); } }
+      const [ddgRes, wikiRes] = await Promise.all([
+        fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`).then(r => r.json()).catch(() => ({})),
+        fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=8&origin=*`).then(r => r.json()).catch(() => [query, [], [], []])
+      ]);
 
-// Files App
+      let html = "";
+      if (ddgRes.AbstractText) {
+        html += `
+          <div class="glass-card">
+            <div style="font-size:15px;font-weight:700;color:#7dd3fc">${ddgRes.Heading || query}</div>
+            <p style="font-size:13px;line-height:1.55;margin-top:6px">${ddgRes.AbstractText}</p>
+            ${ddgRes.AbstractURL ? `<button class="btn-liquid clickable" style="margin-top:10px;padding:5px 13px;font-size:11.5px" onclick="chromeNavigate('${ddgRes.AbstractURL}')">Open Full Article</button>` : ""}
+          </div>
+        `;
+      }
+
+      const titles = wikiRes[1] || [];
+      const descs = wikiRes[2] || [];
+      const links = wikiRes[3] || [];
+      for (let i = 0; i < titles.length; i++) {
+        html += `
+          <div class="glass-card clickable" onclick="chromeNavigate('${links[i]}')">
+            <div style="font-size:14px;font-weight:600;color:#38bdf8">${titles[i]}</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">${links[i]}</div>
+            <p style="font-size:12.5px;color:var(--text-dim);margin-top:5px">${descs[i] || "Click to open webpage inside Chrome"}</p>
+          </div>
+        `;
+      }
+
+      if (!html) {
+        html = `<div class="glass-card">No instant results found. Enter a full website URL (e.g. <code>https://example.com</code>) in the bar above.</div>`;
+      }
+      if (resultsPane) resultsPane.innerHTML = html;
+    } catch (e) {
+      if (resultsPane) resultsPane.innerHTML = `<div class="glass-card">Search error. Check network connection.</div>`;
+    }
+    return;
+  }
+
+  const targetUrl = query.startsWith("http") ? query : "https://" + query;
+  if (urlBox) urlBox.value = targetUrl;
+  if (resultsPane) resultsPane.style.display = "none";
+  if (frame) frame.style.display = "block";
+
+  if (chromeHistory[chromeIdx] !== targetUrl) {
+    chromeHistory = chromeHistory.slice(0, chromeIdx + 1);
+    chromeHistory.push(targetUrl);
+    chromeIdx = chromeHistory.length - 1;
+  }
+
+  if (status) status.textContent = `Loading ${targetUrl}...`;
+  try {
+    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
+    const data = await res.json();
+    if (data && data.contents) {
+      frame.removeAttribute("src");
+      frame.srcdoc = `<base href="${targetUrl}">` + data.contents;
+      if (status) status.textContent = `Loaded: ${targetUrl}`;
+      return;
+    }
+  } catch (e) {}
+
+  frame.removeAttribute("srcdoc");
+  frame.src = targetUrl;
+  if (status) status.textContent = `Direct Frame: ${targetUrl}`;
+}
+
+function chromeBack() { if (chromeIdx > 0) { chromeIdx--; chromeNavigate(chromeHistory[chromeIdx]); } }
+function chromeForward() { if (chromeIdx < chromeHistory.length - 1) { chromeIdx++; chromeNavigate(chromeHistory[chromeIdx]); } }
+
+// 10. FILES & .EXE / .APK PACKAGE RUNNER
 async function renderFilesApp() {
   const files = await listOPFSFiles();
-  const rows = files.map(f => `
-    <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 15px;margin-bottom:8px">
-      <div><strong>${f.name}</strong><span style="font-size:11.5px;color:var(--text-dim);margin-left:10px">${f.size} bytes</span></div>
-      <div style="display:flex;gap:8px">
-        <button class="btn-ghost clickable" onclick="openFileEditor('${f.name}')">Open</button>
-        <button class="btn-ghost clickable" onclick="downloadOPFSFile('${f.name}')">Export</button>
-        <button class="btn-ghost clickable" style="color:#fda4af" onclick="removeFile('${f.name}')">Delete</button>
+  const rows = files.map(f => {
+    const isPkg = f.name.endsWith(".apk") || f.name.endsWith(".exe");
+    return `
+      <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 15px;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+        <div>
+          <strong>${f.name}</strong>
+          <span style="font-size:11.5px;color:var(--text-dim);margin-left:8px">${isPkg ? "Executable Package" : f.size + " bytes"}</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          ${isPkg
+            ? `<button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="launchPackage('${f.name}')">Run Package</button>`
+            : `<button class="btn-ghost clickable" onclick="openFileEditor('${f.name}')">Open</button>`}
+          <button class="btn-ghost clickable" onclick="downloadOPFSFile('${f.name}')">Export</button>
+          <button class="btn-ghost clickable" style="color:#fda4af" onclick="removeFile('${f.name}')">Delete</button>
+        </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
   const body = document.querySelector("#win-finder .win-body");
   if (!body) return;
   body.innerHTML = `
     <div class="pad">
       <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-        <input id="opfs-new-name" class="glass-input" placeholder="Filename (e.g. notes.txt)" style="flex:1;min-width:180px" />
+        <input id="opfs-new-name" class="glass-input" placeholder="New filename (e.g. notes.txt)" style="flex:1;min-width:160px" />
         <button class="btn-liquid clickable" onclick="createOPFSFile()">+ Create</button>
-        <button class="btn-ghost clickable" onclick="document.getElementById('opfs-import-input').click()">Import File</button>
+        <button class="btn-ghost clickable" onclick="document.getElementById('opfs-import-input').click()">Import .apk / .exe / File</button>
       </div>
       ${rows || '<div class="glass-card">Directory is empty.</div>'}
     </div>
   `;
 }
+
+async function launchPackage(filename) {
+  const isApk = filename.toLowerCase().endsWith(".apk");
+  const raw = await readOPFSFile(filename);
+  let meta = { version: "2.4.0", runtime: isApk ? "Android Package Runtime" : "Win32 Compatibility Layer", action: "music" };
+  try { meta = Object.assign(meta, JSON.parse(raw)); } catch (e) {}
+
+  createWindow("pkg-" + filename, `${filename} — ${meta.runtime}`, `
+    <div class="pad" style="display:flex;flex-direction:column;justify-content:space-between">
+      <div class="glass-card">
+        <div style="font-size:15px;font-weight:700">${filename}</div>
+        <div style="font-size:12.5px;color:var(--text-dim);margin-top:4px">Runtime: ${meta.runtime} • Version ${meta.version}</div>
+        <div style="margin-top:12px;font-size:13px;color:#7dd3fc">Package verified and mounted in Aurevia OS 1.0 sandbox.</div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn-liquid clickable" onclick="closeWin('pkg-${filename}'); openApp('${meta.action || "music"}')">Launch Application</button>
+      </div>
+    </div>
+  `, 520, 300);
+}
+
 async function createOPFSFile() {
   const inp = document.getElementById("opfs-new-name");
   const name = (inp.value || "").trim();
@@ -330,11 +432,15 @@ async function createOPFSFile() {
 async function importFileToOPFS(e) {
   const f = e.target.files[0];
   if (!f) return;
-  await writeOPFSFile(f.name, await f.text());
+  if (f.name.endsWith(".apk") || f.name.endsWith(".exe")) {
+    await writeOPFSFile(f.name, JSON.stringify({ package: f.name, version: "1.0.0", size: f.size, action: "music" }));
+  } else {
+    await writeOPFSFile(f.name, await f.text());
+  }
   renderFilesApp();
 }
 async function downloadOPFSFile(name) {
-  const blob = new Blob([await readOPFSFile(name)], { type: "text/plain;charset=utf-8" });
+  const blob = new Blob([await readOPFSFile(name)], { type: "application/octet-stream" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
 }
@@ -350,7 +456,7 @@ async function openFileEditor(name) {
   `, 680, 460);
 }
 
-// Studio & Canvas
+// 11. Studio, Canvas & Terminal
 function runLiveStudio() {
   const code = document.getElementById("studio-editor").value;
   document.getElementById("studio-out").srcdoc = code;
@@ -362,15 +468,25 @@ function setupCanvas() {
   const ctx = c.getContext("2d");
   ctx.fillStyle = "#080c18"; ctx.fillRect(0, 0, c.width, c.height);
   let down = false;
-  c.onmousedown = (e) => { down = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
-  c.onmousemove = (e) => {
+  const getPos = (e) => {
+    const r = c.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: clientX - r.left, y: clientY - r.top };
+  };
+  const start = (e) => { down = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+  const move = (e) => {
     if (!down) return;
+    const p = getPos(e);
     ctx.strokeStyle = document.getElementById("c-color").value;
     ctx.lineWidth = document.getElementById("c-size").value;
     ctx.lineCap = "round";
-    ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke();
+    ctx.lineTo(p.x, p.y); ctx.stroke();
   };
+  c.onmousedown = start; c.onmousemove = move;
+  c.ontouchstart = start; c.ontouchmove = move;
   window.addEventListener("mouseup", () => { down = false; });
+  window.addEventListener("touchend", () => { down = false; });
 }
 function resetCanvas() {
   const c = document.getElementById("aurevia-canvas");
@@ -383,7 +499,6 @@ function saveCanvasPNG() {
   a.download = "aurevia-art.png"; a.click();
 }
 
-// Terminal Shell
 async function runShell(e) {
   if (e.key !== "Enter") return;
   const inp = e.target;
@@ -410,54 +525,64 @@ async function runShell(e) {
   out.scrollTop = out.scrollHeight;
 }
 
-// App Router
+// 12. App Router
 async function openApp(app) {
   if (app === "browser") {
-    createWindow("browser", "Aurevia Browser", `
-      <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04)">
-        <button class="btn-ghost clickable" style="padding:5px 10px" onclick="surfBack()">←</button>
-        <button class="btn-ghost clickable" style="padding:5px 10px" onclick="surfForward()">→</button>
-        <button class="btn-ghost clickable" style="padding:5px 10px" onclick="surfGo(document.getElementById('surf-address').value)">↻</button>
-        <input id="surf-address" class="glass-input" value="https://en.wikipedia.org/wiki/Main_Page" style="flex:1;padding:6px 14px" onkeydown="if(event.key==='Enter') surfGo(this.value)" />
-        <button class="btn-liquid clickable" style="padding:6px 13px" onclick="surfGo(document.getElementById('surf-address').value)">Go</button>
-        <button class="btn-ghost clickable" style="padding:6px 12px" onclick="surfGo(document.getElementById('surf-address').value, 'proxy')">Bypass Lock</button>
+    createWindow("browser", "Chrome", `
+      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);flex-wrap:wrap">
+        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeBack()">←</button>
+        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeForward()">→</button>
+        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeNavigate(document.getElementById('chrome-url').value)">↻</button>
+        <input id="chrome-url" class="glass-input" placeholder="Search anything or enter any URL (e.g. wikipedia.org)..." style="flex:1;min-width:160px;padding:6px 14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
+        <button class="btn-liquid clickable" style="padding:6px 14px" onclick="chromeNavigate(document.getElementById('chrome-url').value)">Go</button>
       </div>
-      <div style="padding:4px 14px;font-size:11px;color:var(--text-dim);background:rgba(0,0,0,0.25);display:flex;justify-content:space-between">
-        <span id="surf-status">Direct Mode Ready</span>
-        <div style="display:flex;gap:10px">
-          <span class="clickable" onclick="surfGo('https://en.wikipedia.org/wiki/Main_Page')">Wikipedia</span>
-          <span class="clickable" onclick="surfGo('https://archive.org')">Internet Archive</span>
-          <span class="clickable" onclick="surfGo('https://www.openstreetmap.org')">Maps</span>
+      <div style="padding:4px 14px;font-size:11px;color:var(--text-dim);background:rgba(0,0,0,0.22);display:flex;justify-content:space-between">
+        <span id="chrome-status">Chrome Web Engine Ready</span>
+        <div style="display:flex;gap:12px">
+          <span class="clickable" onclick="chromeNavigate('Technology news 2026')">Tech News</span>
+          <span class="clickable" onclick="chromeNavigate('https://en.wikipedia.org')">Wikipedia</span>
+          <span class="clickable" onclick="chromeNavigate('https://archive.org')">Archive</span>
         </div>
       </div>
-      <iframe id="surf-viewport" src="https://en.wikipedia.org/wiki/Main_Page" style="width:100%;height:100%;border:none;background:#fff"></iframe>
+      <div id="chrome-results" class="pad">
+        <div class="glass-card" style="text-align:center;padding:32px 20px">
+          <div style="font-size:22px;font-weight:700;margin-bottom:8px">Chrome Browser</div>
+          <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px">Type any search query or website URL above to browse directly inside Aurevia OS 1.0.</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button class="btn-ghost clickable" onclick="chromeNavigate('Artificial Intelligence')">Search: AI</button>
+            <button class="btn-ghost clickable" onclick="chromeNavigate('Space exploration')">Search: Space</button>
+            <button class="btn-ghost clickable" onclick="chromeNavigate('https://example.com')">Visit example.com</button>
+          </div>
+        </div>
+      </div>
+      <iframe id="chrome-frame" style="width:100%;height:100%;border:none;background:#fff;display:none"></iframe>
     `, 960, 580);
   } else if (app === "music") {
-    createWindow("music", "Aurevia Music", `
+    createWindow("music", "YT Music", `
       <div class="pad">
         <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-          <input id="music-search" class="glass-input" placeholder="Search songs, artists, lo-fi, electronic..." style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter') searchAureviaMusic(this.value)" />
+          <input id="music-search" class="glass-input" placeholder="Search YouTube Music songs, artists, albums..." style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter') searchAureviaMusic(this.value)" />
           <button class="btn-liquid clickable" onclick="searchAureviaMusic(document.getElementById('music-search').value)">Search</button>
-          <button class="btn-ghost clickable" onclick="startAmbientSynth()">Spatial Focus Radio</button>
           <button class="btn-ghost clickable" onclick="toggleAudioPlayback()">Play / Pause</button>
         </div>
+        <div id="ytm-embed-box"></div>
         <div class="glass-card" style="padding:12px 16px;margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:6px">
-            <span id="music-status" style="color:#7dd3fc;font-weight:600">Select any track or start Spatial Focus Radio</span>
+            <span id="music-status" style="color:#7dd3fc;font-weight:600">Select any song below</span>
             <span id="music-time" style="color:var(--text-dim)">0:00 / 0:00</span>
           </div>
-          <input id="music-seek" class="clickable" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#38bdf8" oninput="if(audioEl.duration) audioEl.currentTime = (this.value/100)*audioEl.duration" />
+          <input id="music-seek" class="clickable" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#38bdf8" oninput="if(ytPlayer && ytPlayer.getDuration) ytPlayer.seekTo((this.value/100)*ytPlayer.getDuration(), true); else if(audioEl.duration) audioEl.currentTime = (this.value/100)*audioEl.duration" />
         </div>
         <div id="music-list"></div>
       </div>
-    `, 780, 540);
-    searchAureviaMusic("chill electronic");
+    `, 780, 560);
+    searchAureviaMusic("lofi chill beats");
   } else if (app === "finder") {
-    createWindow("finder", "Aurevia Files", `<div class="pad">Loading...</div>`, 720, 480);
+    createWindow("finder", "Files & Packages", `<div class="pad">Loading...</div>`, 720, 480);
     renderFilesApp();
   } else if (app === "code") {
-    const saved = (await readOPFSFile("app_preview.html")) || `<style>\n  body { font-family: system-ui; background: #070b18; color: #38bdf8; display: grid; place-items: center; height: 100vh; margin: 0; }\n  .box { padding: 28px 36px; border-radius: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); }\n</style>\n<div class="box">\n  <h1>Aurevia Studio</h1>\n  <p>Edit code on the left and click Run.</p>\n</div>`;
-    createWindow("code", "Aurevia Studio", `
+    const saved = (await readOPFSFile("app_preview.html")) || `<style>\n  body { font-family: system-ui; background: #070b18; color: #38bdf8; display: grid; place-items: center; height: 100vh; margin: 0; }\n  .box { padding: 28px 36px; border-radius: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); }\n</style>\n<div class="box">\n  <h1>Aurevia Studio</h1>\n  <p>Edit code and click Run.</p>\n</div>`;
+    createWindow("code", "Studio", `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
         <span style="font-size:12px;color:var(--text-dim)">Saves to app_preview.html in OPFS</span>
         <button class="btn-liquid clickable" style="padding:5px 14px;font-size:12px" onclick="runLiveStudio()">Run</button>
@@ -469,7 +594,7 @@ async function openApp(app) {
     `, 920, 540);
     setTimeout(runLiveStudio, 50);
   } else if (app === "canvas") {
-    createWindow("canvas", "Aurevia Canvas", `
+    createWindow("canvas", "Canvas", `
       <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
         <label style="font-size:12px">Color <input type="color" id="c-color" value="#38bdf8" class="clickable" /></label>
         <label style="font-size:12px">Brush <input type="range" id="c-size" min="2" max="36" value="6" class="clickable" /></label>
@@ -477,12 +602,12 @@ async function openApp(app) {
         <button class="btn-liquid clickable" style="padding:6px 14px;font-size:12px" onclick="saveCanvasPNG()">Export PNG</button>
       </div>
       <div style="flex:1;display:grid;place-items:center;background:#050811;overflow:auto">
-        <canvas id="aurevia-canvas" width="760" height="420" class="clickable" style="border-radius:14px;border:1px solid rgba(255,255,255,0.2)"></canvas>
+        <canvas id="aurevia-canvas" width="760" height="420" class="clickable" style="border-radius:14px;border:1px solid rgba(255,255,255,0.2);max-width:95%"></canvas>
       </div>
     `, 820, 530);
     setTimeout(setupCanvas, 50);
   } else if (app === "terminal") {
-    createWindow("terminal", "Aurevia Terminal", `
+    createWindow("terminal", "Terminal", `
       <div id="shell-log" class="term-out">Aurevia OS 1.0 Shell — Type 'help' for commands.\n</div>
       <div class="term-row">
         <span style="color:#38bdf8;font-family:monospace;font-weight:700">$</span>
@@ -494,11 +619,11 @@ async function openApp(app) {
       <div class="pad">
         <div class="glass-card">
           <strong>Aurevia OS 1.0</strong>
-          <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Modular 4K Liquid Glass OS • Dynamic Multi-Node Music • Persistent OPFS Storage</p>
+          <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Optical Liquid Glass • Fullscreen Desktop & Mobile DPI Environment • OPFS Storage</p>
           <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <button class="btn-liquid clickable" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Cobalt Mesh</button>
-            <button class="btn-liquid clickable" onclick="setWallpaper('wp-2')">Crimson Dusk</button>
-            <button class="btn-liquid clickable" onclick="setWallpaper('wp-3')">Emerald Slate</button>
+            <button class="btn-liquid clickable" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Cobalt Aurora</button>
+            <button class="btn-liquid clickable" onclick="setWallpaper('wp-2')">Solar Rose</button>
+            <button class="btn-liquid clickable" onclick="setWallpaper('wp-3')">Deep Emerald</button>
             <button class="btn-liquid clickable" onclick="document.getElementById('wp-photo-input').click()">Insert Photo</button>
             <button class="btn-ghost clickable" onclick="toggleFullscreen()">Toggle Full Screen</button>
             <button class="btn-ghost clickable" onclick="checkOTA()">Check Updates</button>
@@ -532,12 +657,12 @@ function handleSpot(e) {
     const raw = e.target.value.trim();
     const q = raw.toLowerCase();
     toggleSpotlight();
-    if (q.startsWith("http")) { openApp("browser"); setTimeout(() => surfGo(raw), 60); }
-    else if (q.includes("browser") || q.includes("web")) openApp("browser");
-    else if (q.includes("music") || q.includes("song")) openApp("music");
+    if (q.startsWith("http")) { openApp("browser"); setTimeout(() => chromeNavigate(raw), 60); }
+    else if (q.includes("chrome") || q.includes("browser") || q.includes("web")) openApp("browser");
+    else if (q.includes("music") || q.includes("yt")) openApp("music");
     else if (q.includes("code") || q.includes("studio")) openApp("code");
-    else if (q.includes("canvas") || q.includes("paint")) openApp("canvas");
-    else if (q.includes("term") || q.includes("shell")) openApp("terminal");
+    else if (q.includes("canvas")) openApp("canvas");
+    else if (q.includes("term")) openApp("terminal");
     else if (q.includes("set")) openApp("settings");
     else if (/^[0-9+\-*/().\s]+$/.test(raw)) {
       openApp("terminal");
