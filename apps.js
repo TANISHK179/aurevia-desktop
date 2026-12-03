@@ -447,7 +447,7 @@ async function chromeNavigate(rawInput) {
   const isUrl = query.startsWith("http://") || query.startsWith("https://") || (query.includes(".") && !query.includes(" "));
   const targetUrl = isUrl
     ? (query.startsWith("http") ? query : "https://" + query)
-    : `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
+    : `https://www.google.com/search?q=${encodeURIComponent(query)}&gbv=1`;
 
   if (tab) {
     try { tab.title = isUrl ? new URL(targetUrl).hostname : query; } catch (e) { tab.title = query; }
@@ -459,29 +459,22 @@ async function chromeNavigate(rawInput) {
   if (frame) frame.style.display = "block";
   if (status) status.textContent = `Loading ${targetUrl}...`;
 
-  if (!isUrl || targetUrl.includes("google.com/search")) {
-    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
-    frame.removeAttribute("srcdoc");
-    frame.src = targetUrl;
-    if (status) status.textContent = `Google Search: ${query}`;
-    return;
-  }
-
+  // Route ALL pages (including Google Search & clicked links) through proxy + link-interceptor
   const rawHtml = await fetchProxiedHtml(targetUrl);
   if (rawHtml) {
     frame.removeAttribute("sandbox");
     frame.removeAttribute("src");
     frame.srcdoc = buildContainedHtml(rawHtml, targetUrl);
-    if (status) status.textContent = `Loaded inside Chrome: ${targetUrl}`;
+    if (status) status.textContent = isUrl ? `Loaded: ${targetUrl}` : `Google Search: ${query}`;
     return;
   }
 
+  // Fallback if proxy is momentarily busy
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
   frame.removeAttribute("srcdoc");
-  frame.src = targetUrl;
+  frame.src = isUrl ? targetUrl : `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
   if (status) status.textContent = `Direct View: ${targetUrl}`;
 }
-
 // 10. FILES & .EXE / .APK PACKAGE RUNNER
 async function renderFilesApp() {
   const files = await listOPFSFiles();
