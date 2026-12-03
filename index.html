@@ -255,5 +255,15 @@
 
   <script src="./music.js"></script>
   <script src="./apps.js"></script>
+
+<script>
+  setTimeout(() => {
+    const fill = document.getElementById("boot-fill");
+    const boot = document.getElementById("boot-screen");
+    if (fill) fill.style.width = "100%";
+    if (boot) boot.classList.add("hidden");
+  }, 1200);
+</script>
+  
 </body>
 </html>
