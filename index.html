@@ -8,11 +8,11 @@
 </head>
 <body class="wp-1">
   <!-- Subtle Edge Refraction Filter -->
-  <svg style="position:fixed;width:0;height:0;pointer-events:none" aria-hidden="true">
+<svg style="position:fixed;width:0;height:0;pointer-events:none" aria-hidden="true">
     <defs>
-      <filter id="glass-refraction">
-        <feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="1" seed="2" result="wave"/>
-        <feDisplacementMap in="SourceGraphic" in2="wave" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+      <filter id="liquid-edge-bend">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" seed="4" result="ripple"/>
+        <feDisplacementMap in="SourceGraphic" in2="ripple" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
     </defs>
   </svg>
