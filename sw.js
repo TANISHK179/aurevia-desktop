@@ -1,9 +1,9 @@
-const CACHE_NAME = "aurevia-os-v1.0.7";
+const CACHE_NAME = "aurevia-os-v1.0.8";
 const CORE_ASSETS = ["./", "./index.html", "./styles.css", "./music.js", "./apps.js", "./release.json"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
   self.skipWaiting();
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)));
 });
 
 self.addEventListener("activate", (event) => {
