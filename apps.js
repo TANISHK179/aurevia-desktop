@@ -38,14 +38,25 @@ if (!isTouchDevice() && cursorEl) {
 }
 
 // 2. Boot & Fullscreen Lock Screen
-window.addEventListener("load", () => {
-  setTimeout(() => { document.getElementById("boot-fill").style.width = "100%"; }, 80);
-  setTimeout(() => { document.getElementById("boot-screen").classList.add("hidden"); }, 1100);
-});
+function dismissBootScreen() {
+  const fill = document.getElementById("boot-fill");
+  const boot = document.getElementById("boot-screen");
+  if (fill) fill.style.width = "100%";
+  setTimeout(() => {
+    if (boot) boot.classList.add("hidden");
+  }, 950);
+}
+
+if (document.readyState === "complete") {
+  dismissBootScreen();
+} else {
+  window.addEventListener("load", dismissBootScreen);
+  setTimeout(dismissBootScreen, 1500);
+}
 
 function unlockAndFullscreen() {
   const ls = document.getElementById("lock-screen");
-  if (!ls.classList.contains("unlocked")) {
+  if (ls && !ls.classList.contains("unlocked")) {
     ls.classList.add("unlocked");
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -53,7 +64,11 @@ function unlockAndFullscreen() {
   }
 }
 
-function lockDesktop() { document.getElementById("lock-screen").classList.remove("unlocked"); }
+function lockDesktop() {
+  const ls = document.getElementById("lock-screen");
+  if (ls) ls.classList.remove("unlocked");
+}
+
 function toggleFullscreen() {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
   else document.exitFullscreen().catch(() => {});
@@ -62,6 +77,7 @@ function toggleFullscreen() {
 // 3. System Menu Bar Dropdowns
 function toggleMenu(id, trigger) {
   const target = document.getElementById(id);
+  if (!target) return;
   const wasOpen = target.style.display === "block";
   closeMenus();
   if (!wasOpen) {
@@ -70,8 +86,9 @@ function toggleMenu(id, trigger) {
     trigger.classList.add("open");
   }
 }
+
 function closeMenus() {
-  document.querySelectorAll(".sys-dropdown").forEach(d => d.style.display = "none");
+  document.querySelectorAll(".sys-dropdown").forEach(d => { d.style.display = "none"; });
   document.querySelectorAll(".mb-item").forEach(m => m.classList.remove("open"));
 }
 
@@ -80,9 +97,12 @@ function updateClocks() {
   const now = new Date();
   const hm = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const dStr = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-  document.getElementById("menubar-clock").textContent = hm;
-  document.getElementById("lock-time").textContent = hm;
-  document.getElementById("lock-date").textContent = dStr;
+  const mc = document.getElementById("menubar-clock");
+  const lt = document.getElementById("lock-time");
+  const ld = document.getElementById("lock-date");
+  if (mc) mc.textContent = hm;
+  if (lt) lt.textContent = hm;
+  if (ld) ld.textContent = dStr;
 }
 updateClocks();
 setInterval(updateClocks, 1000);
@@ -90,7 +110,7 @@ setInterval(updateClocks, 1000);
 // 5. Contained Dock Magnification (Desktop Only)
 const dock = document.getElementById("dock");
 const dockItems = Array.from(document.querySelectorAll(".dock-item"));
-if (!isTouchDevice()) {
+if (dock && !isTouchDevice()) {
   dock.addEventListener("mousemove", (e) => {
     dockItems.forEach((item) => {
       const rect = item.getBoundingClientRect();
@@ -99,27 +119,34 @@ if (!isTouchDevice()) {
       item.style.transform = `translateY(-${(scale - 1) * 22}px) scale(${scale})`;
     });
   });
-  dock.addEventListener("mouseleave", () => dockItems.forEach(i => i.style.transform = "translateY(0) scale(1)"));
+  dock.addEventListener("mouseleave", () => {
+    dockItems.forEach(i => { i.style.transform = "translateY(0) scale(1)"; });
+  });
 }
 
 // 6. Control Center
 function toggleControlCenter() {
   closeMenus();
   const cc = document.getElementById("control-center");
-  cc.style.display = cc.style.display === "block" ? "none" : "block";
+  if (cc) cc.style.display = cc.style.display === "block" ? "none" : "block";
 }
 function setDisplayBrightness(val) {
   document.documentElement.style.setProperty("--sys-brightness", val / 100);
-  document.getElementById("bright-val").textContent = val + "%";
+  const el = document.getElementById("bright-val");
+  if (el) el.textContent = val + "%";
 }
 function setMasterVolume(val) {
   if (typeof audioEl !== "undefined") audioEl.volume = val / 100;
-  if (typeof ytPlayer !== "undefined" && ytPlayer && typeof ytPlayer.setVolume === "function") ytPlayer.setVolume(Number(val));
-  document.getElementById("vol-val").textContent = val + "%";
+  if (typeof ytPlayer !== "undefined" && ytPlayer && typeof ytPlayer.setVolume === "function") {
+    try { ytPlayer.setVolume(Number(val)); } catch (e) {}
+  }
+  const el = document.getElementById("vol-val");
+  if (el) el.textContent = val + "%";
 }
 function setGlassBlur(px) {
   document.documentElement.style.setProperty("--blur-val", px + "px");
-  document.getElementById("blur-val").textContent = px + "px";
+  const el = document.getElementById("blur-val");
+  if (el) el.textContent = px + "px";
 }
 
 // 7. Wallpapers & OPFS Storage
@@ -257,8 +284,11 @@ function closeWin(id) {
   const dockEl = document.getElementById("dock-" + id);
   if (dockEl) dockEl.classList.remove("running");
 }
-function minimizeAllWindows() { document.querySelectorAll(".window").forEach(w => w.style.display = "none"); }
-function closeAllWindows() { document.querySelectorAll(".window").forEach(w => w.remove()); document.querySelectorAll(".dock-item").forEach(d => d.classList.remove("running")); }
+function minimizeAllWindows() { document.querySelectorAll(".window").forEach(w => { w.style.display = "none"; }); }
+function closeAllWindows() {
+  document.querySelectorAll(".window").forEach(w => w.remove());
+  document.querySelectorAll(".dock-item").forEach(d => d.classList.remove("running"));
+}
 function toggleMax(win) {
   if (win.dataset.max === "1") {
     win.style.width = "880px"; win.style.height = "550px"; win.style.left = "126px"; win.style.top = "84px";
@@ -269,11 +299,10 @@ function toggleMax(win) {
   }
 }
 
-// 9. CHROME BROWSER
+// 9. CHROME BROWSER (Multi-Proxy + In-Window Link Interceptor)
 let chromeTabs = [{ id: 1, title: "Google", query: "", url: "" }];
 let activeChromeTabId = 1;
 
-// Listen for intercepted link clicks from inside the Chrome iframe
 window.addEventListener("message", (event) => {
   if (event.data && event.data.type === "AUREVIA_NAVIGATE" && event.data.url) {
     chromeNavigate(event.data.url);
@@ -345,7 +374,6 @@ function showGoogleHome() {
   }
 }
 
-// Fetch HTML through resilient multi-proxy chain and trap all links inside the iframe
 async function fetchProxiedHtml(targetUrl) {
   const proxies = [
     async (u) => {
@@ -377,7 +405,6 @@ async function fetchProxiedHtml(targetUrl) {
 }
 
 function buildContainedHtml(rawHtml, baseUrl) {
-  // Strip target="_blank" and target="_top" so links never escape the desktop window
   const cleaned = rawHtml
     .replace(/target=["']_(blank|top|parent)["']/gi, 'target="_self"')
     .replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi, "");
@@ -396,7 +423,6 @@ function buildContainedHtml(rawHtml, baseUrl) {
         if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
         e.preventDefault();
         const absUrl = new URL(href, document.baseURI).href;
-        // Unwrap Google redirect links (/url?q=...)
         const parsed = new URL(absUrl);
         const realUrl = (parsed.hostname.includes("google.") && parsed.pathname === "/url" && parsed.searchParams.get("q"))
           ? parsed.searchParams.get("q")
@@ -433,7 +459,6 @@ async function chromeNavigate(rawInput) {
   if (frame) frame.style.display = "block";
   if (status) status.textContent = `Loading ${targetUrl}...`;
 
-  // For Google Search, load directly via igu=1 (sandboxed so it cannot break out of top frame)
   if (!isUrl || targetUrl.includes("google.com/search")) {
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
     frame.removeAttribute("srcdoc");
@@ -442,7 +467,6 @@ async function chromeNavigate(rawInput) {
     return;
   }
 
-  // For external websites, fetch via multi-proxy chain & inject link-trap script so nothing opens a new tab or throws Access Denied
   const rawHtml = await fetchProxiedHtml(targetUrl);
   if (rawHtml) {
     frame.removeAttribute("sandbox");
@@ -452,7 +476,6 @@ async function chromeNavigate(rawInput) {
     return;
   }
 
-  // Last-resort direct sandboxed iframe
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
   frame.removeAttribute("srcdoc");
   frame.src = targetUrl;
@@ -621,7 +644,7 @@ async function runShell(e) {
 
 // 12. App Router
 async function openApp(app) {
-if (app === "browser") {
+  if (app === "browser") {
     createWindow("browser", "Google Chrome", `
       <div id="chrome-tab-bar" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(0,0,0,0.22);border-bottom:1px solid rgba(255,255,255,0.12);overflow-x:auto"></div>
       <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04)">
@@ -638,7 +661,6 @@ if (app === "browser") {
     `, 960, 580);
     renderChromeTabs();
     showGoogleHome();
-  }
   } else if (app === "music") {
     createWindow("music", "YT Music", `
       <div class="pad">
@@ -729,6 +751,7 @@ async function checkOTA() {
 
 function toggleSpotlight() {
   const sp = document.getElementById("spotlight");
+  if (!sp) return;
   sp.style.display = sp.style.display === "block" ? "none" : "block";
   if (sp.style.display === "block") document.getElementById("spot-input").focus();
 }
@@ -757,7 +780,8 @@ function handleSpot(e) {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (!document.getElementById("lock-screen").classList.contains("unlocked") && e.key === "Enter") {
+  const ls = document.getElementById("lock-screen");
+  if (ls && !ls.classList.contains("unlocked") && e.key === "Enter") {
     unlockAndFullscreen();
     return;
   }
