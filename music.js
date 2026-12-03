@@ -14,12 +14,19 @@ window.onYouTubeIframeAPIReady = function () {
   ytApiReady = true;
 };
 
+// Active 2026 Piped & Invidious instances for ad-free raw audio extraction
 const YTM_SEARCH_ENDPOINTS = [
-  { type: "piped", url: "https://api.piped.private.coffee" },
   { type: "piped", url: "https://pipedapi.kavin.rocks" },
+  { type: "piped", url: "https://pipedapi-libre.kavin.rocks" },
+  { type: "piped", url: "https://api.piped.private.coffee" },
+  { type: "piped", url: "https://pipedapi.leptons.xyz" },
+  { type: "piped", url: "https://pipedapi.nosebs.ru" },
+  { type: "piped", url: "https://api.piped.yt" },
+  { type: "piped", url: "https://pipedapi.owo.si" },
+  { type: "piped", url: "https://pipedapi.reallyaweso.me" },
   { type: "piped", url: "https://pipedapi.adminforge.de" },
   { type: "inv", url: "https://inv.nadeko.net" },
-  { type: "inv", url: "https://iv.ggtyler.dev" }
+  { type: "inv", url: "https://invidious.nerdvpn.de" }
 ];
 
 function fmtTime(sec) {
@@ -105,7 +112,7 @@ async function searchAureviaMusic(query = "lofi chill beats") {
           duration: i.duration || 0,
           thumb: i.thumbnail || ""
         })));
-        if (status) status.textContent = "YouTube Music (Ad-Free Mode)";
+        if (status) status.textContent = "YouTube Music (Ad-Free Direct Audio)";
         return;
       } else {
         const res = await fetch(`${ep.url}/api/v1/search?q=${encodeURIComponent(query + " song")}&type=video`);
@@ -120,7 +127,7 @@ async function searchAureviaMusic(query = "lofi chill beats") {
           duration: i.lengthSeconds || 0,
           thumb: `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`
         })));
-        if (status) status.textContent = "YouTube Music (Ad-Free Mode)";
+        if (status) status.textContent = "YouTube Music (Ad-Free Direct Audio)";
         return;
       }
     } catch (e) {}
@@ -150,7 +157,7 @@ async function playYTTrack(videoId, title, artist, thumb) {
   audioEl.pause();
   audioEl.removeAttribute("src");
   const status = document.getElementById("music-status");
-  if (status) status.textContent = `Loading ad-free stream: ${title}...`;
+  if (status) status.textContent = `Extracting ad-free audio stream: ${title}...`;
 
   document.getElementById("di-title").textContent = title;
   document.getElementById("di-artist").textContent = artist;
@@ -159,6 +166,7 @@ async function playYTTrack(videoId, title, artist, thumb) {
 
   const host = document.getElementById("ytm-embed-box");
 
+  // 1. Extract pure ad-free audio stream from Piped mirrors (0% ads)
   for (const ep of YTM_SEARCH_ENDPOINTS) {
     try {
       if (ep.type === "piped") {
@@ -174,13 +182,26 @@ async function playYTTrack(videoId, title, artist, thumb) {
           if (host) host.innerHTML = "";
           audioEl.src = streams[0].url;
           await audioEl.play();
-          if (status) status.textContent = `Ad-Free Audio: ${title} — ${artist}`;
+          if (status) status.textContent = `Ad-Free Stream: ${title} — ${artist}`;
           return;
         }
+      } else if (ep.type === "inv") {
+        // Invidious direct m4a audio proxy endpoint (bypasses video ads completely)
+        const invAudioUrl = `${ep.url}/latest_version?id=${videoId}&itag=140&local=true`;
+        audioEl.src = invAudioUrl;
+        await audioEl.play();
+        if (ytPlayer && typeof ytPlayer.destroy === "function") {
+          try { ytPlayer.destroy(); } catch (e) {}
+          ytPlayer = null;
+        }
+        if (host) host.innerHTML = "";
+        if (status) status.textContent = `Ad-Free Stream: ${title} — ${artist}`;
+        return;
       }
     } catch (e) {}
   }
 
+  // 2. Last-resort fallback if all direct audio mirrors are rate-limited
   if (!host) return;
   if (ytPlayer && typeof ytPlayer.destroy === "function") {
     try { ytPlayer.destroy(); } catch (e) {}
@@ -215,9 +236,6 @@ async function playYTTrack(videoId, title, artist, thumb) {
         if (lbl) lbl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
       }
     }, 500);
-    if (status) status.textContent = `Playing: ${title} — ${artist}`;
-  } else {
-    host.innerHTML = `<iframe width="100%" height="160" style="border-radius:16px;border:none;margin-bottom:12px" src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&iv_load_policy=3" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
     if (status) status.textContent = `Playing: ${title} — ${artist}`;
   }
 }
