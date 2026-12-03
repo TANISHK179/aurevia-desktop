@@ -445,34 +445,96 @@ async function chromeNavigate(rawInput) {
   const status = document.getElementById("chrome-status");
 
   const isUrl = query.startsWith("http://") || query.startsWith("https://") || (query.includes(".") && !query.includes(" "));
-  const targetUrl = isUrl
-    ? (query.startsWith("http") ? query : "https://" + query)
-    : `https://www.google.com/search?q=${encodeURIComponent(query)}&gbv=1`;
 
+  if (!isUrl) {
+    // Render real clickable web search results natively (Zero Google redirector / X-Frame-Options blocks)
+    if (tab) { tab.title = query; tab.query = query; tab.url = ""; renderChromeTabs(); }
+    if (urlBox) urlBox.value = query;
+    if (frame) frame.style.display = "none";
+    if (resultsPane) {
+      resultsPane.style.display = "block";
+      resultsPane.innerHTML = `<div class="glass-card">Searching the web for "${query}"...</div>`;
+    }
+    if (status) status.textContent = `Search Results: ${query}`;
+
+    try {
+      // Fetch DuckDuckGo HTML search via proxy and parse real web links + Wikipedia OpenSearch
+      const [ddgHtml, wikiRes] = await Promise.all([
+        fetchProxiedHtml(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`),
+        fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&origin=*`).then(r => r.json()).catch(() => [query, [], [], []])
+      ]);
+
+      let cards = [];
+
+      if (ddgHtml) {
+        const doc = new DOMParser().parseFromString(ddgHtml, "text/html");
+        doc.querySelectorAll(".result").forEach((el) => {
+          const a = el.querySelector("a.result__a");
+          const snippet = el.querySelector(".result__snippet");
+          if (!a) return;
+          let href = a.getAttribute("href") || "";
+          if (href.includes("uddg=")) {
+            try { href = decodeURIComponent(href.split("uddg=")[1].split("&")[0]); } catch (e) {}
+          }
+          if (href.startsWith("http")) {
+            cards.push({
+              title: a.textContent.trim(),
+              url: href,
+              desc: snippet ? snippet.textContent.trim() : href
+            });
+          }
+        });
+      }
+
+      const wTitles = wikiRes[1] || [];
+      const wDescs = wikiRes[2] || [];
+      const wLinks = wikiRes[3] || [];
+      for (let i = 0; i < wTitles.length; i++) {
+        cards.push({ title: wTitles[i], url: wLinks[i], desc: wDescs[i] || wLinks[i] });
+      }
+
+      if (cards.length === 0) {
+        resultsPane.innerHTML = `<div class="glass-card">No results returned. Enter any direct URL (e.g. <code>https://example.com</code>) in the bar above.</div>`;
+        return;
+      }
+
+      resultsPane.innerHTML = cards.slice(0, 12).map(c => `
+        <div class="glass-card clickable" onclick="chromeNavigate('${c.url.replace(/'/g, "")}')">
+          <div style="font-size:14.5px;font-weight:600;color:#60a5fa">${c.title}</div>
+          <div style="font-size:11px;color:#34d399;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.url}</div>
+          <p style="font-size:12.5px;color:var(--text-dim);margin-top:5px;line-height:1.45">${c.desc}</p>
+        </div>
+      `).join("");
+    } catch (e) {
+      if (resultsPane) resultsPane.innerHTML = `<div class="glass-card">Search failed. Check connection.</div>`;
+    }
+    return;
+  }
+
+  // Open any URL inside the same Chrome window via multi-proxy renderer
+  const targetUrl = query.startsWith("http") ? query : "https://" + query;
   if (tab) {
-    try { tab.title = isUrl ? new URL(targetUrl).hostname : query; } catch (e) { tab.title = query; }
+    try { tab.title = new URL(targetUrl).hostname; } catch (e) { tab.title = targetUrl; }
     tab.url = targetUrl;
     renderChromeTabs();
   }
-  if (urlBox) urlBox.value = isUrl ? targetUrl : query;
+  if (urlBox) urlBox.value = targetUrl;
   if (resultsPane) resultsPane.style.display = "none";
   if (frame) frame.style.display = "block";
   if (status) status.textContent = `Loading ${targetUrl}...`;
 
-  // Route ALL pages (including Google Search & clicked links) through proxy + link-interceptor
   const rawHtml = await fetchProxiedHtml(targetUrl);
   if (rawHtml) {
     frame.removeAttribute("sandbox");
     frame.removeAttribute("src");
     frame.srcdoc = buildContainedHtml(rawHtml, targetUrl);
-    if (status) status.textContent = isUrl ? `Loaded: ${targetUrl}` : `Google Search: ${query}`;
+    if (status) status.textContent = `Loaded inside Chrome: ${targetUrl}`;
     return;
   }
 
-  // Fallback if proxy is momentarily busy
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
   frame.removeAttribute("srcdoc");
-  frame.src = isUrl ? targetUrl : `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
+  frame.src = targetUrl;
   if (status) status.textContent = `Direct View: ${targetUrl}`;
 }
 // 10. FILES & .EXE / .APK PACKAGE RUNNER
