@@ -270,13 +270,80 @@ function toggleMax(win) {
 }
 
 // 9. CHROME BROWSER
-let chromeHistory = ["https://start.duckduckgo.com"];
-let chromeIdx = 0;
+// Replace Section 9 & openApp("browser") in apps.js with this:
+let chromeTabs = [{ id: 1, title: "Google", query: "", url: "" }];
+let activeChromeTabId = 1;
+
+function renderChromeTabs() {
+  const bar = document.getElementById("chrome-tab-bar");
+  if (!bar) return;
+  bar.innerHTML = chromeTabs.map(t => `
+    <div class="clickable" onclick="switchChromeTab(${t.id})"
+      style="padding:5px 12px;border-radius:10px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;background:${t.id === activeChromeTabId ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.06)"};border:1px solid rgba(255,255,255,0.2)">
+      <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.title}</span>
+      ${chromeTabs.length > 1 ? `<span onclick="event.stopPropagation(); closeChromeTab(${t.id})" style="opacity:0.7">✕</span>` : ""}
+    </div>
+  `).join("") + `<button class="btn-ghost clickable" style="padding:4px 10px;font-size:12px" onclick="newChromeTab()">+</button>`;
+}
+
+function newChromeTab() {
+  const id = Date.now();
+  chromeTabs.push({ id, title: "New Tab", query: "", url: "" });
+  activeChromeTabId = id;
+  renderChromeTabs();
+  const urlBox = document.getElementById("chrome-url");
+  if (urlBox) urlBox.value = "";
+  showGoogleHome();
+}
+
+function switchChromeTab(id) {
+  activeChromeTabId = id;
+  renderChromeTabs();
+  const tab = chromeTabs.find(t => t.id === id);
+  if (!tab) return;
+  const urlBox = document.getElementById("chrome-url");
+  if (urlBox) urlBox.value = tab.url || tab.query || "";
+  if (tab.url) chromeNavigate(tab.url);
+  else if (tab.query) chromeNavigate(tab.query);
+  else showGoogleHome();
+}
+
+function closeChromeTab(id) {
+  chromeTabs = chromeTabs.filter(t => t.id !== id);
+  if (activeChromeTabId === id) activeChromeTabId = chromeTabs[chromeTabs.length - 1].id;
+  switchChromeTab(activeChromeTabId);
+}
+
+function showGoogleHome() {
+  const frame = document.getElementById("chrome-frame");
+  const resultsPane = document.getElementById("chrome-results");
+  if (frame) frame.style.display = "none";
+  if (resultsPane) {
+    resultsPane.style.display = "block";
+    resultsPane.innerHTML = `
+      <div style="max-width:560px;margin:36px auto;text-align:center">
+        <div style="font-size:38px;font-weight:700;letter-spacing:-1px;margin-bottom:18px">
+          <span style="color:#60a5fa">G</span><span style="color:#f87171">o</span><span style="color:#fbbf24">o</span><span style="color:#60a5fa">g</span><span style="color:#34d399">l</span><span style="color:#f87171">e</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <input id="google-home-input" class="glass-input" placeholder="Search Google or type a URL..." style="flex:1;padding:11px 18px;font-size:14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
+          <button class="btn-liquid clickable" style="padding:10px 20px" onclick="chromeNavigate(document.getElementById('google-home-input').value)">Google Search</button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn-ghost clickable" onclick="chromeNavigate('https://www.google.com/search?igu=1&q=latest+tech+news')">Live Google Web</button>
+          <button class="btn-ghost clickable" onclick="chromeNavigate('https://en.wikipedia.org')">Wikipedia</button>
+          <button class="btn-ghost clickable" onclick="chromeNavigate('https://github.com/TANISHK179')">GitHub</button>
+        </div>
+      </div>
+    `;
+  }
+}
 
 async function chromeNavigate(rawInput) {
   const query = (rawInput || "").trim();
-  if (!query) return;
+  if (!query) { showGoogleHome(); return; }
 
+  const tab = chromeTabs.find(t => t.id === activeChromeTabId);
   const urlBox = document.getElementById("chrome-url");
   const frame = document.getElementById("chrome-frame");
   const resultsPane = document.getElementById("chrome-results");
@@ -285,66 +352,39 @@ async function chromeNavigate(rawInput) {
   const isUrl = query.startsWith("http://") || query.startsWith("https://") || (query.includes(".") && !query.includes(" "));
 
   if (!isUrl) {
+    // Open real Google Search embed (`igu=1` enables native Google Search in iframes)
+    const googleUrl = `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
+    if (tab) { tab.title = query; tab.query = query; tab.url = googleUrl; renderChromeTabs(); }
     if (urlBox) urlBox.value = query;
-    if (frame) frame.style.display = "none";
-    if (resultsPane) {
-      resultsPane.style.display = "block";
-      resultsPane.innerHTML = `<div class="glass-card">Searching the web for "${query}"...</div>`;
+    if (resultsPane) resultsPane.style.display = "none";
+    if (frame) {
+      frame.style.display = "block";
+      frame.removeAttribute("srcdoc");
+      frame.src = googleUrl;
     }
-    if (status) status.textContent = `Web Search: ${query}`;
-
-    try {
-      const [ddgRes, wikiRes] = await Promise.all([
-        fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`).then(r => r.json()).catch(() => ({})),
-        fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=8&origin=*`).then(r => r.json()).catch(() => [query, [], [], []])
-      ]);
-
-      let html = "";
-      if (ddgRes.AbstractText) {
-        html += `
-          <div class="glass-card">
-            <div style="font-size:15px;font-weight:700;color:#7dd3fc">${ddgRes.Heading || query}</div>
-            <p style="font-size:13px;line-height:1.55;margin-top:6px">${ddgRes.AbstractText}</p>
-            ${ddgRes.AbstractURL ? `<button class="btn-liquid clickable" style="margin-top:10px;padding:5px 13px;font-size:11.5px" onclick="chromeNavigate('${ddgRes.AbstractURL}')">Open Full Article</button>` : ""}
-          </div>
-        `;
-      }
-
-      const titles = wikiRes[1] || [];
-      const descs = wikiRes[2] || [];
-      const links = wikiRes[3] || [];
-      for (let i = 0; i < titles.length; i++) {
-        html += `
-          <div class="glass-card clickable" onclick="chromeNavigate('${links[i]}')">
-            <div style="font-size:14px;font-weight:600;color:#38bdf8">${titles[i]}</div>
-            <div style="font-size:11px;color:#94a3b8;margin-top:2px">${links[i]}</div>
-            <p style="font-size:12.5px;color:var(--text-dim);margin-top:5px">${descs[i] || "Click to open webpage inside Chrome"}</p>
-          </div>
-        `;
-      }
-
-      if (!html) {
-        html = `<div class="glass-card">No instant results found. Enter a full website URL (e.g. <code>https://example.com</code>) in the bar above.</div>`;
-      }
-      if (resultsPane) resultsPane.innerHTML = html;
-    } catch (e) {
-      if (resultsPane) resultsPane.innerHTML = `<div class="glass-card">Search error. Check network connection.</div>`;
-    }
+    if (status) status.textContent = `Google Search: ${query}`;
     return;
   }
 
   const targetUrl = query.startsWith("http") ? query : "https://" + query;
+  if (tab) {
+    try { tab.title = new URL(targetUrl).hostname; } catch (e) { tab.title = targetUrl; }
+    tab.url = targetUrl;
+    renderChromeTabs();
+  }
   if (urlBox) urlBox.value = targetUrl;
   if (resultsPane) resultsPane.style.display = "none";
   if (frame) frame.style.display = "block";
+  if (status) status.textContent = `Loading ${targetUrl}...`;
 
-  if (chromeHistory[chromeIdx] !== targetUrl) {
-    chromeHistory = chromeHistory.slice(0, chromeIdx + 1);
-    chromeHistory.push(targetUrl);
-    chromeIdx = chromeHistory.length - 1;
+  // Direct embed for Google/Wikipedia/Archive, or proxy fallback for restricted sites
+  if (targetUrl.includes("google.com") || targetUrl.includes("wikipedia.org") || targetUrl.includes("archive.org")) {
+    frame.removeAttribute("srcdoc");
+    frame.src = targetUrl;
+    if (status) status.textContent = targetUrl;
+    return;
   }
 
-  if (status) status.textContent = `Loading ${targetUrl}...`;
   try {
     const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
     const data = await res.json();
@@ -358,11 +398,7 @@ async function chromeNavigate(rawInput) {
 
   frame.removeAttribute("srcdoc");
   frame.src = targetUrl;
-  if (status) status.textContent = `Direct Frame: ${targetUrl}`;
 }
-
-function chromeBack() { if (chromeIdx > 0) { chromeIdx--; chromeNavigate(chromeHistory[chromeIdx]); } }
-function chromeForward() { if (chromeIdx < chromeHistory.length - 1) { chromeIdx++; chromeNavigate(chromeHistory[chromeIdx]); } }
 
 // 10. FILES & .EXE / .APK PACKAGE RUNNER
 async function renderFilesApp() {
