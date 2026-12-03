@@ -270,9 +270,15 @@ function toggleMax(win) {
 }
 
 // 9. CHROME BROWSER
-// Replace Section 9 & openApp("browser") in apps.js with this:
 let chromeTabs = [{ id: 1, title: "Google", query: "", url: "" }];
 let activeChromeTabId = 1;
+
+// Listen for intercepted link clicks from inside the Chrome iframe
+window.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "AUREVIA_NAVIGATE" && event.data.url) {
+    chromeNavigate(event.data.url);
+  }
+});
 
 function renderChromeTabs() {
   const bar = document.getElementById("chrome-tab-bar");
@@ -326,17 +332,80 @@ function showGoogleHome() {
           <span style="color:#60a5fa">G</span><span style="color:#f87171">o</span><span style="color:#fbbf24">o</span><span style="color:#60a5fa">g</span><span style="color:#34d399">l</span><span style="color:#f87171">e</span>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:16px">
-          <input id="google-home-input" class="glass-input" placeholder="Search Google or type a URL..." style="flex:1;padding:11px 18px;font-size:14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
-          <button class="btn-liquid clickable" style="padding:10px 20px" onclick="chromeNavigate(document.getElementById('google-home-input').value)">Google Search</button>
+          <input id="google-home-input" class="glass-input" placeholder="Search Google or type any URL..." style="flex:1;padding:11px 18px;font-size:14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
+          <button class="btn-liquid clickable" style="padding:10px 20px" onclick="chromeNavigate(document.getElementById('google-home-input').value)">Search</button>
         </div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-          <button class="btn-ghost clickable" onclick="chromeNavigate('https://www.google.com/search?igu=1&q=latest+tech+news')">Live Google Web</button>
           <button class="btn-ghost clickable" onclick="chromeNavigate('https://en.wikipedia.org')">Wikipedia</button>
-          <button class="btn-ghost clickable" onclick="chromeNavigate('https://github.com/TANISHK179')">GitHub</button>
+          <button class="btn-ghost clickable" onclick="chromeNavigate('https://news.ycombinator.com')">Hacker News</button>
+          <button class="btn-ghost clickable" onclick="chromeNavigate('https://www.bbc.com/news')">BBC News</button>
         </div>
       </div>
     `;
   }
+}
+
+// Fetch HTML through resilient multi-proxy chain and trap all links inside the iframe
+async function fetchProxiedHtml(targetUrl) {
+  const proxies = [
+    async (u) => {
+      const r = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`);
+      if (!r.ok) throw new Error("codetabs failed");
+      return await r.text();
+    },
+    async (u) => {
+      const r = await fetch(`https://corsproxy.io/?${encodeURIComponent(u)}`);
+      if (!r.ok) throw new Error("corsproxy failed");
+      return await r.text();
+    },
+    async (u) => {
+      const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`);
+      if (!r.ok) throw new Error("allorigins failed");
+      const j = await r.json();
+      if (!j.contents) throw new Error("empty");
+      return j.contents;
+    }
+  ];
+
+  for (const proxyFn of proxies) {
+    try {
+      const html = await proxyFn(targetUrl);
+      if (html && html.length > 120) return html;
+    } catch (e) {}
+  }
+  return null;
+}
+
+function buildContainedHtml(rawHtml, baseUrl) {
+  // Strip target="_blank" and target="_top" so links never escape the desktop window
+  const cleaned = rawHtml
+    .replace(/target=["']_(blank|top|parent)["']/gi, 'target="_self"')
+    .replace(/<meta[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi, "");
+
+  const interceptor = `
+    <base href="${baseUrl}" target="_self">
+    <script>
+      window.open = function(u) {
+        if (u) window.parent.postMessage({ type: "AUREVIA_NAVIGATE", url: new URL(u, document.baseURI).href }, "*");
+        return null;
+      };
+      document.addEventListener("click", function(e) {
+        const a = e.target.closest("a[href]");
+        if (!a) return;
+        const href = a.getAttribute("href");
+        if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+        e.preventDefault();
+        const absUrl = new URL(href, document.baseURI).href;
+        // Unwrap Google redirect links (/url?q=...)
+        const parsed = new URL(absUrl);
+        const realUrl = (parsed.hostname.includes("google.") && parsed.pathname === "/url" && parsed.searchParams.get("q"))
+          ? parsed.searchParams.get("q")
+          : absUrl;
+        window.parent.postMessage({ type: "AUREVIA_NAVIGATE", url: realUrl }, "*");
+      }, true);
+    <\/script>
+  `;
+  return interceptor + cleaned;
 }
 
 async function chromeNavigate(rawInput) {
@@ -350,54 +419,44 @@ async function chromeNavigate(rawInput) {
   const status = document.getElementById("chrome-status");
 
   const isUrl = query.startsWith("http://") || query.startsWith("https://") || (query.includes(".") && !query.includes(" "));
+  const targetUrl = isUrl
+    ? (query.startsWith("http") ? query : "https://" + query)
+    : `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
 
-  if (!isUrl) {
-    // Open real Google Search embed (`igu=1` enables native Google Search in iframes)
-    const googleUrl = `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
-    if (tab) { tab.title = query; tab.query = query; tab.url = googleUrl; renderChromeTabs(); }
-    if (urlBox) urlBox.value = query;
-    if (resultsPane) resultsPane.style.display = "none";
-    if (frame) {
-      frame.style.display = "block";
-      frame.removeAttribute("srcdoc");
-      frame.src = googleUrl;
-    }
-    if (status) status.textContent = `Google Search: ${query}`;
-    return;
-  }
-
-  const targetUrl = query.startsWith("http") ? query : "https://" + query;
   if (tab) {
-    try { tab.title = new URL(targetUrl).hostname; } catch (e) { tab.title = targetUrl; }
+    try { tab.title = isUrl ? new URL(targetUrl).hostname : query; } catch (e) { tab.title = query; }
     tab.url = targetUrl;
     renderChromeTabs();
   }
-  if (urlBox) urlBox.value = targetUrl;
+  if (urlBox) urlBox.value = isUrl ? targetUrl : query;
   if (resultsPane) resultsPane.style.display = "none";
   if (frame) frame.style.display = "block";
   if (status) status.textContent = `Loading ${targetUrl}...`;
 
-  // Direct embed for Google/Wikipedia/Archive, or proxy fallback for restricted sites
-  if (targetUrl.includes("google.com") || targetUrl.includes("wikipedia.org") || targetUrl.includes("archive.org")) {
+  // For Google Search, load directly via igu=1 (sandboxed so it cannot break out of top frame)
+  if (!isUrl || targetUrl.includes("google.com/search")) {
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
     frame.removeAttribute("srcdoc");
     frame.src = targetUrl;
-    if (status) status.textContent = targetUrl;
+    if (status) status.textContent = `Google Search: ${query}`;
     return;
   }
 
-  try {
-    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
-    const data = await res.json();
-    if (data && data.contents) {
-      frame.removeAttribute("src");
-      frame.srcdoc = `<base href="${targetUrl}">` + data.contents;
-      if (status) status.textContent = `Loaded: ${targetUrl}`;
-      return;
-    }
-  } catch (e) {}
+  // For external websites, fetch via multi-proxy chain & inject link-trap script so nothing opens a new tab or throws Access Denied
+  const rawHtml = await fetchProxiedHtml(targetUrl);
+  if (rawHtml) {
+    frame.removeAttribute("sandbox");
+    frame.removeAttribute("src");
+    frame.srcdoc = buildContainedHtml(rawHtml, targetUrl);
+    if (status) status.textContent = `Loaded inside Chrome: ${targetUrl}`;
+    return;
+  }
 
+  // Last-resort direct sandboxed iframe
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
   frame.removeAttribute("srcdoc");
   frame.src = targetUrl;
+  if (status) status.textContent = `Direct View: ${targetUrl}`;
 }
 
 // 10. FILES & .EXE / .APK PACKAGE RUNNER
