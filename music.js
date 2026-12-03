@@ -1,622 +1,205 @@
-let zTop = 100;
-const OS_VERSION = "1.0.0";
-const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+const audioEl = document.getElementById("global-audio");
+let ytPlayer = null;
+let ytApiReady = false;
+let ytProgressTimer = null;
 
-// 1. Stabilized Hardware-Accelerated Desktop Cursor (Disabled on Touch/Mobile)
-const cursorEl = document.getElementById("aurevia-cursor");
-let targetX = -100, targetY = -100, lastX = 0, lastY = 0, lastT = performance.now();
-let curScale = 1, hoverBoost = 1, shrinkTimer = null;
-
-if (!isTouchDevice() && cursorEl) {
-  window.addEventListener("mousemove", (e) => {
-    const now = performance.now();
-    const dt = Math.max(8, now - lastT);
-    const speed = Math.hypot(e.clientX - lastX, e.clientY - lastY) / dt;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    lastT = now;
-
-    targetX = Math.max(0, Math.min(window.innerWidth - 6, e.clientX));
-    targetY = Math.max(0, Math.min(window.innerHeight - 6, e.clientY));
-
-    if (speed > 3.5) {
-      curScale = Math.min(2.2, curScale + 0.22);
-      clearTimeout(shrinkTimer);
-      shrinkTimer = setTimeout(() => { curScale = 1; }, 240);
-    }
-
-    const overInteractive = e.target.closest(".clickable, button, input, textarea, a, .d-icon, .dock-item, .mb-item, .tl");
-    hoverBoost = overInteractive ? 1.15 : 1;
-  }, { passive: true });
-
-  function renderCursorLoop() {
-    const scale = Math.max(curScale, hoverBoost);
-    cursorEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) scale(${scale})`;
-    requestAnimationFrame(renderCursorLoop);
-  }
-  requestAnimationFrame(renderCursorLoop);
-}
-
-// 2. Boot & Fullscreen Lock Screen
-window.addEventListener("load", () => {
-  setTimeout(() => { document.getElementById("boot-fill").style.width = "100%"; }, 80);
-  setTimeout(() => { document.getElementById("boot-screen").classList.add("hidden"); }, 1150);
-});
-
-function unlockAndFullscreen() {
-  const ls = document.getElementById("lock-screen");
-  if (!ls.classList.contains("unlocked")) {
-    ls.classList.add("unlocked");
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    }
-  }
-}
-
-function lockDesktop() { document.getElementById("lock-screen").classList.remove("unlocked"); }
-function toggleFullscreen() {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-  else document.exitFullscreen().catch(() => {});
-}
-
-// 3. System Menu Bar Dropdowns
-function toggleMenu(id, trigger) {
-  const target = document.getElementById(id);
-  const wasOpen = target.style.display === "block";
-  closeMenus();
-  if (!wasOpen) {
-    target.style.left = Math.max(8, trigger.getBoundingClientRect().left) + "px";
-    target.style.display = "block";
-    trigger.classList.add("open");
-  }
-}
-function closeMenus() {
-  document.querySelectorAll(".sys-dropdown").forEach(d => d.style.display = "none");
-  document.querySelectorAll(".mb-item").forEach(m => m.classList.remove("open"));
-}
-
-// 4. Clocks
-function updateClocks() {
-  const now = new Date();
-  const hm = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const dStr = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
-  document.getElementById("menubar-clock").textContent = hm;
-  document.getElementById("lock-time").textContent = hm;
-  document.getElementById("lock-date").textContent = dStr;
-}
-updateClocks();
-setInterval(updateClocks, 1000);
-
-// 5. Contained Dock Magnification (Desktop Only)
-const dock = document.getElementById("dock");
-const dockItems = Array.from(document.querySelectorAll(".dock-item"));
-if (!isTouchDevice()) {
-  dock.addEventListener("mousemove", (e) => {
-    dockItems.forEach((item) => {
-      const rect = item.getBoundingClientRect();
-      const dist = Math.abs(e.clientX - (rect.left + rect.width / 2));
-      const scale = Math.max(1, 1.22 - dist / 160);
-      item.style.transform = `translateY(-${(scale - 1) * 22}px) scale(${scale})`;
-    });
-  });
-  dock.addEventListener("mouseleave", () => dockItems.forEach(i => i.style.transform = "translateY(0) scale(1)"));
-}
-
-// 6. Control Center
-function toggleControlCenter() {
-  closeMenus();
-  const cc = document.getElementById("control-center");
-  cc.style.display = cc.style.display === "block" ? "none" : "block";
-}
-function setDisplayBrightness(val) {
-  document.documentElement.style.setProperty("--sys-brightness", val / 100);
-  document.getElementById("bright-val").textContent = val + "%";
-}
-function setMasterVolume(val) {
-  audioEl.volume = val / 100;
-  document.getElementById("vol-val").textContent = val + "%";
-}
-function setGlassBlur(px) {
-  document.documentElement.style.setProperty("--blur-val", px + "px");
-  document.getElementById("blur-val").textContent = px + "px";
-}
-
-// 7. Wallpapers & OPFS Persistence
-function setWallpaper(cls, el) {
-  document.body.style.backgroundImage = "";
-  document.body.className = cls;
-  document.querySelectorAll(".cc-tile").forEach(t => t.classList.remove("active"));
-  if (el) el.classList.add("active");
-  writeOPFSFile("wallpaper_mode.sys", cls);
-}
-function handlePhotoWallpaper(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async (ev) => {
-    applyPhotoWallpaper(ev.target.result);
-    await writeOPFSFile("wallpaper_photo.sys", ev.target.result);
-    await writeOPFSFile("wallpaper_mode.sys", "custom-photo");
-  };
-  reader.readAsDataURL(file);
-}
-function applyPhotoWallpaper(url) {
-  document.body.className = "custom-photo";
-  document.body.style.backgroundImage = `url("${url}")`;
-}
-
-async function writeOPFSFile(name, content) {
-  try {
-    const root = await navigator.storage.getDirectory();
-    const h = await root.getFileHandle(name, { create: true });
-    const w = await h.createWritable();
-    await w.write(content);
-    await w.close();
-  } catch (e) { localStorage.setItem("aurevia_os_" + name, content); }
-}
-async function readOPFSFile(name) {
-  try {
-    const root = await navigator.storage.getDirectory();
-    const h = await root.getFileHandle(name);
-    return await (await h.getFile()).text();
-  } catch (e) { return localStorage.getItem("aurevia_os_" + name) || ""; }
-}
-async function deleteOPFSFile(name) {
-  try {
-    const root = await navigator.storage.getDirectory();
-    await root.removeEntry(name);
-  } catch (e) { localStorage.removeItem("aurevia_os_" + name); }
-}
-async function listOPFSFiles() {
-  const out = [];
-  try {
-    const root = await navigator.storage.getDirectory();
-    for await (const [name, handle] of root.entries()) {
-      if (handle.kind === "file" && !name.endsWith(".sys")) {
-        out.push({ name, size: (await handle.getFile()).size });
-      }
-    }
-  } catch (e) {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("aurevia_os_") && !k.endsWith(".sys")) {
-        out.push({ name: k.replace("aurevia_os_", ""), size: (localStorage.getItem(k) || "").length });
-      }
-    }
-  }
-  return out;
-}
-
-// Seed Sample Music .apk and .exe Packages + Readme in OPFS
-(async () => {
-  if ((await listOPFSFiles()).length === 0) {
-    await writeOPFSFile("readme.md", "# Aurevia OS 1.0\n\nOpen Files to launch .apk and .exe packages or edit workspace files.");
-    await writeOPFSFile("AureviaMusic_v2.4.apk", JSON.stringify({ package: "com.aurevia.music", version: "2.4.0", runtime: "Android Package Runtime", action: "music" }));
-    await writeOPFSFile("AureviaMusic_Setup.exe", JSON.stringify({ binary: "AureviaMusic_x64.exe", version: "2.4.0", runtime: "Win32 Compatibility Layer", action: "music" }));
-  }
-  const mode = await readOPFSFile("wallpaper_mode.sys");
-  if (mode === "custom-photo") {
-    const url = await readOPFSFile("wallpaper_photo.sys");
-    if (url) applyPhotoWallpaper(url);
-  } else if (mode && mode.startsWith("wp-")) {
-    setWallpaper(mode, document.getElementById("tile-" + mode.replace("-", "")));
-  }
+// Load Official YouTube IFrame Player API
+(function loadYouTubeAPI() {
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
 })();
 
-// 8. Window Manager
-function createWindow(id, title, contentHtml, width = 880, height = 550) {
-  const existing = document.getElementById("win-" + id);
-  if (existing) { existing.style.display = "flex"; existing.style.zIndex = ++zTop; return existing; }
-  const dockEl = document.getElementById("dock-" + id);
-  if (dockEl) dockEl.classList.add("running");
+window.onYouTubeIframeAPIReady = function () {
+  ytApiReady = true;
+};
 
-  const win = document.createElement("div");
-  win.id = "win-" + id;
-  win.className = "window liquid-glass";
-  win.style.width = width + "px";
-  win.style.height = height + "px";
-  win.style.left = (126 + (zTop % 5) * 22) + "px";
-  win.style.top = (84 + (zTop % 4) * 18) + "px";
-  win.style.zIndex = ++zTop;
-  win.onmousedown = () => { win.style.zIndex = ++zTop; };
+const YTM_SEARCH_ENDPOINTS = [
+  { type: "piped", url: "https://api.piped.private.coffee" },
+  { type: "piped", url: "https://pipedapi.kavin.rocks" },
+  { type: "piped", url: "https://pipedapi.adminforge.de" },
+  { type: "inv", url: "https://inv.nadeko.net" },
+  { type: "inv", url: "https://iv.ggtyler.dev" }
+];
 
-  win.innerHTML = `
-    <div class="win-header">
-      <div class="traffic-lights">
-        <button class="tl tl-close clickable" onclick="closeWin('${id}')"></button>
-        <button class="tl tl-min clickable" onclick="this.closest('.window').style.display='none'"></button>
-        <button class="tl tl-max clickable" onclick="toggleMax(this.closest('.window'))"></button>
-      </div>
-      <div class="win-title">${title}</div>
-      <div style="width:46px"></div>
-    </div>
-    <div class="win-body">${contentHtml}</div>
-  `;
-
-  const header = win.querySelector(".win-header");
-  let dragging = false, ox = 0, oy = 0;
-  header.onmousedown = (e) => {
-    if (e.target.tagName === "BUTTON") return;
-    dragging = true; win.classList.add("dragging");
-    ox = e.clientX - win.offsetLeft; oy = e.clientY - win.offsetTop;
-  };
-  window.addEventListener("mousemove", (e) => {
-    if (!dragging) return;
-    win.style.left = Math.max(4, Math.min(window.innerWidth - 120, e.clientX - ox)) + "px";
-    win.style.top = Math.max(36, Math.min(window.innerHeight - 60, e.clientY - oy)) + "px";
-  }, { passive: true });
-  window.addEventListener("mouseup", () => { dragging = false; win.classList.remove("dragging"); });
-
-  document.getElementById("desktop").appendChild(win);
-  return win;
+function fmtTime(sec) {
+  const m = Math.floor((sec || 0) / 60);
+  const s = Math.floor((sec || 0) % 60);
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
-function closeWin(id) {
-  const el = document.getElementById("win-" + id);
-  if (el) el.remove();
-  const dockEl = document.getElementById("dock-" + id);
-  if (dockEl) dockEl.classList.remove("running");
-}
-function minimizeAllWindows() { document.querySelectorAll(".window").forEach(w => w.style.display = "none"); }
-function closeAllWindows() { document.querySelectorAll(".window").forEach(w => w.remove()); document.querySelectorAll(".dock-item").forEach(d => d.classList.remove("running")); }
-function toggleMax(win) {
-  if (win.dataset.max === "1") {
-    win.style.width = "880px"; win.style.height = "550px"; win.style.left = "126px"; win.style.top = "84px";
-    win.dataset.max = "0";
-  } else {
-    win.style.left = "10px"; win.style.top = "38px"; win.style.width = "calc(100% - 20px)"; win.style.height = "calc(100vh - 130px)";
-    win.dataset.max = "1";
-  }
+function toggleIsland() {
+  const di = document.getElementById("dynamic-island");
+  if (di) di.classList.toggle("expanded");
 }
 
-// 9. CHROME BROWSER (Normal Search & Web Navigation + Proxy Mode)
-let chromeHistory = ["https://www.bing.com"];
-let chromeIdx = 0;
-
-async function chromeNavigate(rawInput, mode = "direct") {
-  let query = (rawInput || "").trim();
-  if (!query) return;
-  let targetUrl = query;
-  if (!query.startsWith("http://") && !query.startsWith("https://")) {
-    if (query.includes(".") && !query.includes(" ")) targetUrl = "https://" + query;
-    else targetUrl = "https://www.bing.com/search?q=" + encodeURIComponent(query);
-  }
-
-  const urlBox = document.getElementById("chrome-url");
-  const frame = document.getElementById("chrome-frame");
-  const status = document.getElementById("chrome-status");
-  if (urlBox) urlBox.value = targetUrl;
-
-  if (chromeHistory[chromeIdx] !== targetUrl) {
-    chromeHistory = chromeHistory.slice(0, chromeIdx + 1);
-    chromeHistory.push(targetUrl);
-    chromeIdx = chromeHistory.length - 1;
-  }
-
-  if (mode === "proxy") {
-    if (status) status.textContent = "Loading via Web Proxy...";
-    try {
-      const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
-      const data = await res.json();
-      frame.removeAttribute("src");
-      frame.srcdoc = `<base href="${targetUrl}">` + (data.contents || "<p>Unable to render page.</p>");
-      if (status) status.textContent = "Proxy Mode Active";
-    } catch (err) { if (status) status.textContent = "Proxy fetch failed."; }
-  } else {
-    if (status) status.textContent = "Ready • Click 'Proxy View' if a site blocks embedding";
-    frame.removeAttribute("srcdoc");
-    frame.src = targetUrl;
-  }
-}
-function chromeBack() { if (chromeIdx > 0) { chromeIdx--; chromeNavigate(chromeHistory[chromeIdx]); } }
-function chromeForward() { if (chromeIdx < chromeHistory.length - 1) { chromeIdx++; chromeNavigate(chromeHistory[chromeIdx]); } }
-
-// 10. FILES & .EXE / .APK PACKAGE RUNNER
-async function renderFilesApp() {
-  const files = await listOPFSFiles();
-  const rows = files.map(f => {
-    const isPkg = f.name.endsWith(".apk") || f.name.endsWith(".exe");
-    return `
-      <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:11px 15px;margin-bottom:8px;gap:8px;flex-wrap:wrap">
-        <div>
-          <strong>${f.name}</strong>
-          <span style="font-size:11.5px;color:var(--text-dim);margin-left:8px">${isPkg ? "Executable Package" : f.size + " bytes"}</span>
-        </div>
-        <div style="display:flex;gap:8px">
-          ${isPkg
-            ? `<button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="launchPackage('${f.name}')">Run Package</button>`
-            : `<button class="btn-ghost clickable" onclick="openFileEditor('${f.name}')">Open</button>`}
-          <button class="btn-ghost clickable" onclick="downloadOPFSFile('${f.name}')">Export</button>
-          <button class="btn-ghost clickable" style="color:#fda4af" onclick="removeFile('${f.name}')">Delete</button>
-        </div>
-      </div>
-    `;
-  }).join("");
-  const body = document.querySelector("#win-finder .win-body");
-  if (!body) return;
-  body.innerHTML = `
-    <div class="pad">
-      <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-        <input id="opfs-new-name" class="glass-input" placeholder="New filename (e.g. notes.txt)" style="flex:1;min-width:160px" />
-        <button class="btn-liquid clickable" onclick="createOPFSFile()">+ Create</button>
-        <button class="btn-ghost clickable" onclick="document.getElementById('opfs-import-input').click()">Import .apk / .exe / File</button>
-      </div>
-      ${rows || '<div class="glass-card">Directory is empty.</div>'}
-    </div>
-  `;
-}
-
-async function launchPackage(filename) {
-  const isApk = filename.toLowerCase().endsWith(".apk");
-  const raw = await readOPFSFile(filename);
-  let meta = { version: "2.4.0", runtime: isApk ? "Android Package Runtime" : "Win32 Compatibility Layer", action: "music" };
-  try { meta = Object.assign(meta, JSON.parse(raw)); } catch (e) {}
-
-  createWindow("pkg-" + filename, `${filename} — ${meta.runtime}`, `
-    <div class="pad" style="display:flex;flex-direction:column;justify-content:space-between">
-      <div class="glass-card">
-        <div style="font-size:15px;font-weight:700">${filename}</div>
-        <div style="font-size:12.5px;color:var(--text-dim);margin-top:4px">Runtime: ${meta.runtime} • Version ${meta.version}</div>
-        <div style="margin-top:12px;font-size:13px;color:#7dd3fc">Package verified and mounted in Aurevia OS 1.0 sandbox.</div>
-      </div>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button class="btn-liquid clickable" onclick="closeWin('pkg-${filename}'); openApp('${meta.action || "music"}')">Launch Application</button>
-      </div>
-    </div>
-  `, 520, 300);
-}
-
-async function createOPFSFile() {
-  const inp = document.getElementById("opfs-new-name");
-  const name = (inp.value || "").trim();
-  if (!name) return;
-  await writeOPFSFile(name, "");
-  inp.value = "";
-  await renderFilesApp();
-  openFileEditor(name);
-}
-async function importFileToOPFS(e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  if (f.name.endsWith(".apk") || f.name.endsWith(".exe")) {
-    await writeOPFSFile(f.name, JSON.stringify({ package: f.name, version: "1.0.0", size: f.size, action: "music" }));
-  } else {
-    await writeOPFSFile(f.name, await f.text());
-  }
-  renderFilesApp();
-}
-async function downloadOPFSFile(name) {
-  const blob = new Blob([await readOPFSFile(name)], { type: "application/octet-stream" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
-}
-async function removeFile(name) { await deleteOPFSFile(name); renderFilesApp(); }
-async function openFileEditor(name) {
-  const txt = await readOPFSFile(name);
-  createWindow("edit-" + name, "Editor — " + name, `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
-      <span style="font-size:12px;color:var(--text-dim)">Auto-saving to OPFS</span>
-      <button class="btn-liquid clickable" style="padding:5px 12px;font-size:11.5px" onclick="downloadOPFSFile('${name}')">Export</button>
-    </div>
-    <textarea class="code-area" oninput="writeOPFSFile('${name}', this.value)">${txt.replace(/</g, "&lt;")}</textarea>
-  `, 680, 460);
-}
-
-// 11. Studio, Canvas & Terminal
-function runLiveStudio() {
-  const code = document.getElementById("studio-editor").value;
-  document.getElementById("studio-out").srcdoc = code;
-  writeOPFSFile("app_preview.html", code);
-}
-function setupCanvas() {
-  const c = document.getElementById("aurevia-canvas");
-  if (!c) return;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#080c18"; ctx.fillRect(0, 0, c.width, c.height);
-  let down = false;
-  const getPos = (e) => {
-    const r = c.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return { x: clientX - r.left, y: clientY - r.top };
-  };
-  const start = (e) => { down = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
-  const move = (e) => {
-    if (!down) return;
-    const p = getPos(e);
-    ctx.strokeStyle = document.getElementById("c-color").value;
-    ctx.lineWidth = document.getElementById("c-size").value;
-    ctx.lineCap = "round";
-    ctx.lineTo(p.x, p.y); ctx.stroke();
-  };
-  c.onmousedown = start; c.onmousemove = move;
-  c.ontouchstart = start; c.ontouchmove = move;
-  window.addEventListener("mouseup", () => { down = false; });
-  window.addEventListener("touchend", () => { down = false; });
-}
-function resetCanvas() {
-  const c = document.getElementById("aurevia-canvas");
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#080c18"; ctx.fillRect(0, 0, c.width, c.height);
-}
-function saveCanvasPNG() {
-  const a = document.createElement("a");
-  a.href = document.getElementById("aurevia-canvas").toDataURL("image/png");
-  a.download = "aurevia-art.png"; a.click();
-}
-
-async function runShell(e) {
-  if (e.key !== "Enter") return;
-  const inp = e.target;
-  const cmd = inp.value.trim();
-  inp.value = "";
-  if (!cmd) return;
-  const out = document.getElementById("shell-log");
-  out.textContent += `\ntanishk@aurevia-os:~$ ${cmd}\n`;
-  const parts = cmd.split(" ");
-  const op = parts[0].toLowerCase();
-
-  if (op === "help") out.textContent += "Commands: ls, cat <file>, touch <file> <text>, rm <file>, clear, or live JS expressions\n";
-  else if (op === "clear") out.textContent = "";
-  else if (op === "ls") {
-    const files = await listOPFSFiles();
-    out.textContent += files.map(f => `${f.name}  (${f.size}B)`).join("\n") + "\n";
-  } else if (op === "cat" && parts[1]) out.textContent += ((await readOPFSFile(parts[1])) || "(empty)") + "\n";
-  else if (op === "touch" && parts[1]) { await writeOPFSFile(parts[1], parts.slice(2).join(" ")); out.textContent += `Saved ${parts[1]}\n`; }
-  else if (op === "rm" && parts[1]) { await deleteOPFSFile(parts[1]); out.textContent += `Deleted ${parts[1]}\n`; }
-  else {
-    try { out.textContent += String(eval(cmd)) + "\n"; }
-    catch (err) { out.textContent += `Error: ${err.message}\n`; }
-  }
-  out.scrollTop = out.scrollHeight;
-}
-
-// 12. App Router
-async function openApp(app) {
-  if (app === "browser") {
-    createWindow("browser", "Chrome", `
-      <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);flex-wrap:wrap">
-        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeBack()">←</button>
-        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeForward()">→</button>
-        <button class="btn-ghost clickable" style="padding:5px 9px" onclick="chromeNavigate(document.getElementById('chrome-url').value)">↻</button>
-        <input id="chrome-url" class="glass-input" value="https://www.bing.com" placeholder="Search web or enter URL..." style="flex:1;min-width:160px;padding:6px 14px" onkeydown="if(event.key==='Enter') chromeNavigate(this.value)" />
-        <button class="btn-liquid clickable" style="padding:6px 13px" onclick="chromeNavigate(document.getElementById('chrome-url').value)">Search</button>
-        <button class="btn-ghost clickable" style="padding:6px 11px" onclick="chromeNavigate(document.getElementById('chrome-url').value, 'proxy')">Proxy View</button>
-      </div>
-      <div style="padding:4px 14px;font-size:11px;color:var(--text-dim);background:rgba(0,0,0,0.25);display:flex;justify-content:space-between">
-        <span id="chrome-status">Ready</span>
-        <div style="display:flex;gap:12px">
-          <span class="clickable" onclick="chromeNavigate('https://www.bing.com')">Search</span>
-          <span class="clickable" onclick="chromeNavigate('https://en.wikipedia.org')">Wikipedia</span>
-          <span class="clickable" onclick="chromeNavigate('https://archive.org')">Archive</span>
-        </div>
-      </div>
-      <iframe id="chrome-frame" src="https://www.bing.com" style="width:100%;height:100%;border:none;background:#fff"></iframe>
-    `, 960, 580);
-  } else if (app === "music") {
-    createWindow("music", "YT Music", `
-      <div class="pad">
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-          <input id="music-search" class="glass-input" placeholder="Search YouTube Music songs, artists, albums..." style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter') searchAureviaMusic(this.value)" />
-          <button class="btn-liquid clickable" onclick="searchAureviaMusic(document.getElementById('music-search').value)">Search</button>
-          <button class="btn-ghost clickable" onclick="toggleAudioPlayback()">Play / Pause</button>
-        </div>
-        <div id="ytm-embed-box"></div>
-        <div class="glass-card" style="padding:12px 16px;margin-bottom:12px">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;margin-bottom:6px">
-            <span id="music-status" style="color:#7dd3fc;font-weight:600">Select any song below</span>
-            <span id="music-time" style="color:var(--text-dim)">0:00 / 0:00</span>
-          </div>
-          <input id="music-seek" class="clickable" type="range" min="0" max="100" value="0" style="width:100%;accent-color:#38bdf8" oninput="if(audioEl.duration) audioEl.currentTime = (this.value/100)*audioEl.duration" />
-        </div>
-        <div id="music-list"></div>
-      </div>
-    `, 780, 550);
-    searchAureviaMusic("lofi chill beats");
-  } else if (app === "finder") {
-    createWindow("finder", "Files & Packages", `<div class="pad">Loading...</div>`, 720, 480);
-    renderFilesApp();
-  } else if (app === "code") {
-    const saved = (await readOPFSFile("app_preview.html")) || `<style>\n  body { font-family: system-ui; background: #070b18; color: #38bdf8; display: grid; place-items: center; height: 100vh; margin: 0; }\n  .box { padding: 28px 36px; border-radius: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); }\n</style>\n<div class="box">\n  <h1>Aurevia Studio</h1>\n  <p>Edit code and click Run.</p>\n</div>`;
-    createWindow("code", "Studio", `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
-        <span style="font-size:12px;color:var(--text-dim)">Saves to app_preview.html in OPFS</span>
-        <button class="btn-liquid clickable" style="padding:5px 14px;font-size:12px" onclick="runLiveStudio()">Run</button>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden">
-        <textarea id="studio-editor" class="code-area">${saved.replace(/</g, "&lt;")}</textarea>
-        <iframe id="studio-out" style="width:100%;height:100%;border:none;background:#fff"></iframe>
-      </div>
-    `, 920, 540);
-    setTimeout(runLiveStudio, 50);
-  } else if (app === "canvas") {
-    createWindow("canvas", "Canvas", `
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
-        <label style="font-size:12px">Color <input type="color" id="c-color" value="#38bdf8" class="clickable" /></label>
-        <label style="font-size:12px">Brush <input type="range" id="c-size" min="2" max="36" value="6" class="clickable" /></label>
-        <button class="btn-ghost clickable" onclick="resetCanvas()">Clear</button>
-        <button class="btn-liquid clickable" style="padding:6px 14px;font-size:12px" onclick="saveCanvasPNG()">Export PNG</button>
-      </div>
-      <div style="flex:1;display:grid;place-items:center;background:#050811;overflow:auto">
-        <canvas id="aurevia-canvas" width="760" height="420" class="clickable" style="border-radius:14px;border:1px solid rgba(255,255,255,0.2);max-width:95%"></canvas>
-      </div>
-    `, 820, 530);
-    setTimeout(setupCanvas, 50);
-  } else if (app === "terminal") {
-    createWindow("terminal", "Terminal", `
-      <div id="shell-log" class="term-out">Aurevia OS 1.0 Shell — Type 'help' for commands.\n</div>
-      <div class="term-row">
-        <span style="color:#38bdf8;font-family:monospace;font-weight:700">$</span>
-        <input placeholder="ls, cat readme.md, or JS math..." onkeydown="runShell(event)" autofocus />
-      </div>
-    `, 740, 460);
-  } else if (app === "settings") {
-    createWindow("settings", "System Settings", `
-      <div class="pad">
-        <div class="glass-card">
-          <strong>Aurevia OS 1.0</strong>
-          <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Crystal Liquid Glass • Fullscreen Desktop & Mobile DPI Environment • OPFS Storage</p>
-          <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <button class="btn-liquid clickable" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Cobalt Aurora</button>
-            <button class="btn-liquid clickable" onclick="setWallpaper('wp-2')">Solar Rose</button>
-            <button class="btn-liquid clickable" onclick="setWallpaper('wp-3')">Deep Emerald</button>
-            <button class="btn-liquid clickable" onclick="document.getElementById('wp-photo-input').click()">Insert Photo</button>
-            <button class="btn-ghost clickable" onclick="toggleFullscreen()">Toggle Full Screen</button>
-            <button class="btn-ghost clickable" onclick="checkOTA()">Check Updates</button>
-          </div>
-          <div id="ota-status" style="font-size:12.5px;color:var(--text-dim);margin-top:10px">Aurevia OS 1.0 is up to date.</div>
-        </div>
-      </div>
-    `, 680, 380);
-  }
-}
-
-async function checkOTA() {
-  const el = document.getElementById("ota-status");
-  if (el) el.textContent = "Checking release.json...";
-  try {
-    const res = await fetch("./release.json?t=" + Date.now());
-    const data = await res.json();
-    if (el) el.textContent = `Aurevia OS 1.0 (Build ${data.build || "1.0.0"}) is up to date.`;
-  } catch (e) { if (el) el.textContent = "Aurevia OS 1.0 is up to date."; }
-}
-
-function toggleSpotlight() {
-  const sp = document.getElementById("spotlight");
-  sp.style.display = sp.style.display === "block" ? "none" : "block";
-  if (sp.style.display === "block") document.getElementById("spot-input").focus();
-}
-
-function handleSpot(e) {
-  if (e.key === "Escape") toggleSpotlight();
-  if (e.key === "Enter") {
-    const raw = e.target.value.trim();
-    const q = raw.toLowerCase();
-    toggleSpotlight();
-    if (q.startsWith("http")) { openApp("browser"); setTimeout(() => chromeNavigate(raw), 60); }
-    else if (q.includes("chrome") || q.includes("browser") || q.includes("web")) openApp("browser");
-    else if (q.includes("music") || q.includes("yt")) openApp("music");
-    else if (q.includes("code") || q.includes("studio")) openApp("code");
-    else if (q.includes("canvas")) openApp("canvas");
-    else if (q.includes("term")) openApp("terminal");
-    else if (q.includes("set")) openApp("settings");
-    else if (/^[0-9+\-*/().\s]+$/.test(raw)) {
-      openApp("terminal");
-      setTimeout(() => {
-        const out = document.getElementById("shell-log");
-        if (out) out.textContent += `\nCalc: ${raw} = ${eval(raw)}\n`;
-      }, 60);
-    } else openApp("finder");
-  }
-}
-
-window.addEventListener("keydown", (e) => {
-  if (!document.getElementById("lock-screen").classList.contains("unlocked") && e.key === "Enter") {
-    unlockAndFullscreen();
+function toggleAudioPlayback() {
+  if (ytPlayer && typeof ytPlayer.getPlayerState === "function") {
+    const state = ytPlayer.getPlayerState();
+    if (state === 1) {
+      ytPlayer.pauseVideo();
+      document.getElementById("di-eq").classList.remove("playing");
+    } else {
+      ytPlayer.playVideo();
+      document.getElementById("di-eq").classList.add("playing");
+    }
     return;
   }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleSpotlight(); }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "l") { e.preventDefault(); lockDesktop(); }
-});
+  if (audioEl.src) {
+    audioEl.paused ? audioEl.play() : audioEl.pause();
+  } else {
+    openApp("music");
+  }
+}
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+audioEl.addEventListener("play", () => document.getElementById("di-eq").classList.add("playing"));
+audioEl.addEventListener("pause", () => document.getElementById("di-eq").classList.remove("playing"));
+
+async function searchAureviaMusic(query = "lofi chill beats") {
+  const box = document.getElementById("music-list");
+  const status = document.getElementById("music-status");
+  if (!box) return;
+  box.innerHTML = `<div class="glass-card">Searching YouTube Music for "${query}"...</div>`;
+
+  for (const ep of YTM_SEARCH_ENDPOINTS) {
+    try {
+      if (ep.type === "piped") {
+        const res = await fetch(`${ep.url}/search?q=${encodeURIComponent(query)}&filter=music_songs`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const items = (data.items || []).filter(i => i.url && i.url.includes("v=")).slice(0, 15);
+        if (items.length === 0) continue;
+
+        renderYTTracks(items.map(i => ({
+          id: i.url.split("v=")[1].split("&")[0],
+          title: (i.title || "Track").replace(/['"]/g, ""),
+          artist: (i.uploaderName || "Artist").replace(/['"]/g, ""),
+          duration: i.duration || 0,
+          thumb: i.thumbnail || ""
+        })));
+        if (status) status.textContent = "YouTube Music Connected";
+        return;
+      } else {
+        const res = await fetch(`${ep.url}/api/v1/search?q=${encodeURIComponent(query + " song")}&type=video`);
+        if (!res.ok) continue;
+        const items = await res.json();
+        if (!Array.isArray(items) || items.length === 0) continue;
+
+        renderYTTracks(items.slice(0, 15).map(i => ({
+          id: i.videoId,
+          title: (i.title || "Track").replace(/['"]/g, ""),
+          artist: (i.author || "Artist").replace(/['"]/g, ""),
+          duration: i.lengthSeconds || 0,
+          thumb: `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`
+        })));
+        if (status) status.textContent = "YouTube Music Connected";
+        return;
+      }
+    } catch (e) {}
+  }
+
+  // Fallback to iTunes Search so search never returns blank even if Piped/Invidious are down
+  try {
+    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=14`);
+    const data = await res.json();
+    if (data.results && data.results.length > 0) {
+      box.innerHTML = data.results.map(t => {
+        const title = (t.trackName || "Track").replace(/['"]/g, "");
+        const artist = (t.artistName || "Artist").replace(/['"]/g, "");
+        const art = t.artworkUrl100 || "";
+        return `
+          <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:12px;overflow:hidden">
+              <img src="${art}" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:#1e293b" />
+              <div style="overflow:hidden">
+                <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div>
+                <div style="font-size:11.5px;color:var(--text-dim)">${artist}</div>
+              </div>
+            </div>
+            <button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="playDirectFallback('${t.previewUrl}', '${title}', '${artist}', '${art}')">Play</button>
+          </div>
+        `;
+      }).join("");
+      if (status) status.textContent = "Connected (Backup Catalog)";
+      return;
+    }
+  } catch (e) {}
+
+  box.innerHTML = `<div class="glass-card">Network error reaching music catalog. Check your internet connection.</div>`;
+}
+
+function renderYTTracks(tracks) {
+  const box = document.getElementById("music-list");
+  if (!box) return;
+  box.innerHTML = tracks.map(t => `
+    <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:12px;overflow:hidden">
+        <img src="${t.thumb}" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:#1e293b" />
+        <div style="overflow:hidden">
+          <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.title}</div>
+          <div style="font-size:11.5px;color:var(--text-dim)">${t.artist} • ${fmtTime(t.duration)}</div>
+        </div>
+      </div>
+      <button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="playYTTrack('${t.id}', '${t.title}', '${t.artist}', '${t.thumb}')">Play</button>
+    </div>
+  `).join("");
+}
+
+function playYTTrack(videoId, title, artist, thumb) {
+  audioEl.pause();
+  const status = document.getElementById("music-status");
+  if (status) status.textContent = `Playing Full Track: ${title} — ${artist}`;
+
+  document.getElementById("di-title").textContent = title;
+  document.getElementById("di-artist").textContent = artist;
+  if (thumb) document.getElementById("di-cover").src = thumb;
+  document.getElementById("di-eq").classList.add("playing");
+
+  const host = document.getElementById("ytm-embed-box");
+  if (host) {
+    host.innerHTML = `<div id="yt-player-frame" style="border-radius:16px;overflow:hidden;margin-bottom:12px"></div>`;
+  }
+
+  if (ytApiReady && window.YT && window.YT.Player) {
+    if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+      ytPlayer.loadVideoById(videoId);
+    } else {
+      ytPlayer = new YT.Player("yt-player-frame", {
+        height: "170",
+        width: "100%",
+        videoId: videoId,
+        playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0 },
+        events: {
+          onStateChange: (e) => {
+            if (e.data === 1) document.getElementById("di-eq").classList.add("playing");
+            if (e.data === 2 || e.data === 0) document.getElementById("di-eq").classList.remove("playing");
+          }
+        }
+      });
+    }
+    clearInterval(ytProgressTimer);
+    ytProgressTimer = setInterval(() => {
+      if (ytPlayer && typeof ytPlayer.getCurrentTime === "function" && typeof ytPlayer.getDuration === "function") {
+        const cur = ytPlayer.getCurrentTime() || 0;
+        const dur = ytPlayer.getDuration() || 0;
+        const seek = document.getElementById("music-seek");
+        const lbl = document.getElementById("music-time");
+        if (seek && dur > 0) seek.value = (cur / dur) * 100;
+        if (lbl) lbl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      }
+    }, 500);
+  } else if (host) {
+    host.innerHTML = `<iframe width="100%" height="170" style="border-radius:16px;border:none;margin-bottom:12px" src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+  }
+}
+
+function playDirectFallback(url, title, artist, art) {
+  if (ytPlayer && typeof ytPlayer.stopVideo === "function") ytPlayer.stopVideo();
+  document.getElementById("di-title").textContent = title;
+  document.getElementById("di-artist").textContent = artist;
+  if (art) document.getElementById("di-cover").src = art;
+  audioEl.src = url;
+  audioEl.play();
+  const status = document.getElementById("music-status");
+  if (status) status.textContent = `Playing: ${title} — ${artist}`;
+}
