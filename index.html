@@ -6,17 +6,18 @@
   <title>Aurevia Desktop 27</title>
   <style>
     :root {
-      --specular-top: rgba(255, 255, 255, 0.58);
-      --specular-edge: rgba(255, 255, 255, 0.26);
+      --specular-top: rgba(255, 255, 255, 0.65);
+      --specular-edge: rgba(255, 255, 255, 0.30);
       --inner-caustic: rgba(255, 255, 255, 0.16);
-      --glass-tint: rgba(24, 28, 44, 0.32);
+      --glass-tint: rgba(20, 24, 38, 0.28);
       --accent: #38bdf8;
       --accent-2: #a855f7;
       --text-main: #ffffff;
-      --text-dim: rgba(255, 255, 255, 0.74);
-      --spring-bouncy: cubic-bezier(0.22, 1.36, 0.36, 1);
+      --text-dim: rgba(255, 255, 255, 0.76);
+      --spring-bouncy: cubic-bezier(0.22, 1.38, 0.36, 1);
       --spring-fluid: cubic-bezier(0.16, 1, 0.3, 1);
-      --blur-amt: 38px;
+      --blur-amt: 42px;
+      --refract-sat: 230%;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body {
@@ -24,7 +25,7 @@
       color: var(--text-main);
       height: 100vh;
       overflow: hidden;
-      background-color: #060811;
+      background-color: #05070e;
       background-size: cover;
       background-position: center;
       transition: background 0.85s var(--spring-fluid);
@@ -33,56 +34,61 @@
     /* Wallpapers 1, 2, 3 */
     body.wp-1 {
       background:
-        radial-gradient(circle at 14% 20%, rgba(56, 189, 248, 0.62) 0%, transparent 45%),
-        radial-gradient(circle at 84% 18%, rgba(168, 85, 247, 0.58) 0%, transparent 48%),
-        radial-gradient(circle at 52% 85%, rgba(20, 184, 166, 0.52) 0%, transparent 52%),
+        radial-gradient(circle at 14% 20%, rgba(56, 189, 248, 0.68) 0%, transparent 45%),
+        radial-gradient(circle at 84% 18%, rgba(168, 85, 247, 0.62) 0%, transparent 48%),
+        radial-gradient(circle at 52% 85%, rgba(20, 184, 166, 0.56) 0%, transparent 52%),
         linear-gradient(135deg, #060a17 0%, #0f172a 100%);
     }
     body.wp-2 {
       background:
-        radial-gradient(circle at 20% 24%, rgba(244, 63, 94, 0.58) 0%, transparent 46%),
-        radial-gradient(circle at 80% 28%, rgba(245, 158, 11, 0.52) 0%, transparent 48%),
-        radial-gradient(circle at 48% 84%, rgba(99, 102, 241, 0.58) 0%, transparent 52%),
+        radial-gradient(circle at 20% 24%, rgba(244, 63, 94, 0.64) 0%, transparent 46%),
+        radial-gradient(circle at 80% 28%, rgba(245, 158, 11, 0.56) 0%, transparent 48%),
+        radial-gradient(circle at 48% 84%, rgba(99, 102, 241, 0.62) 0%, transparent 52%),
         linear-gradient(135deg, #130719 0%, #1e1b4b 100%);
     }
     body.wp-3 {
       background:
-        radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.54) 0%, transparent 46%),
-        radial-gradient(circle at 82% 76%, rgba(14, 165, 233, 0.56) 0%, transparent 50%),
+        radial-gradient(circle at 18% 22%, rgba(16, 185, 129, 0.60) 0%, transparent 46%),
+        radial-gradient(circle at 82% 76%, rgba(14, 165, 233, 0.62) 0%, transparent 50%),
         linear-gradient(135deg, #041411 0%, #091e2c 100%);
     }
 
-    /* Ambient Refractive Light Orbs */
+    /* Ambient Refractive Light Caustics */
     .caustic-orb {
-      position: fixed; border-radius: 50%; filter: blur(72px); opacity: 0.48; pointer-events: none;
+      position: fixed; border-radius: 50%; filter: blur(76px); opacity: 0.52; pointer-events: none;
       animation: orbDrift 16s ease-in-out infinite alternate;
       transition: opacity 0.6s;
     }
     body.custom-photo .caustic-orb { opacity: 0.14; }
-    .orb-a { width: 460px; height: 460px; background: #38bdf8; top: -90px; left: 8%; }
-    .orb-b { width: 520px; height: 520px; background: #c084fc; bottom: -130px; right: 6%; animation-delay: -5s; }
+    .orb-a { width: 480px; height: 480px; background: #38bdf8; top: -90px; left: 8%; }
+    .orb-b { width: 540px; height: 540px; background: #c084fc; bottom: -130px; right: 6%; animation-delay: -5s; }
     @keyframes orbDrift {
       0% { transform: translate(0, 0) scale(1); }
       100% { transform: translate(55px, 40px) scale(1.14); }
     }
 
-    /* Authentic Liquid Glass Surface */
+    /* Real Liquid Glass Optical Surface */
     .liquid-glass {
       position: relative;
       background: linear-gradient(
-        145deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.06) 38%,
+        142deg,
+        rgba(255, 255, 255, 0.25) 0%,
+        rgba(255, 255, 255, 0.06) 36%,
         var(--glass-tint) 100%
       );
-      backdrop-filter: blur(var(--blur-amt)) saturate(225%) contrast(110%);
-      -webkit-backdrop-filter: blur(var(--blur-amt)) saturate(225%) contrast(110%);
+      backdrop-filter: blur(var(--blur-amt)) saturate(var(--refract-sat)) contrast(112%);
+      -webkit-backdrop-filter: blur(var(--blur-amt)) saturate(var(--refract-sat)) contrast(112%);
       border: 1px solid var(--specular-edge);
       box-shadow:
-        0 26px 64px rgba(0, 0, 0, 0.54),
-        inset 0 1.5px 1px var(--specular-top),
-        inset 0 -1.5px 1px rgba(255, 255, 255, 0.10),
-        inset 0 0 28px var(--inner-caustic);
+        0 28px 68px rgba(0, 0, 0, 0.56),
+        inset 0 1.5px 1.5px var(--specular-top),
+        inset 0 -1.5px 1.5px rgba(255, 255, 255, 0.12),
+        inset 0 0 32px var(--inner-caustic);
+    }
+    .liquid-glass::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,0.16), transparent 45%);
+      opacity: 0.85;
     }
 
     /* Floating Capsule Menu Bar */
@@ -92,50 +98,50 @@
       display: flex; align-items: center; justify-content: space-between;
       font-size: 13px; z-index: 9999;
     }
-    .menu-group { display: flex; align-items: center; gap: 12px; }
+    .menu-group { display: flex; align-items: center; gap: 10px; }
     .menu-btn {
       padding: 4px 11px; border-radius: 999px; cursor: pointer; font-weight: 500;
       transition: background 0.22s, transform 0.25s var(--spring-bouncy);
     }
-    .menu-btn:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.05); }
+    .menu-btn:hover { background: rgba(255, 255, 255, 0.20); transform: scale(1.05); }
     .menu-btn:active { transform: scale(0.94); }
     .capsule-pill {
       padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48);
       cursor: pointer;
       transition: transform 0.25s var(--spring-bouncy), background 0.2s;
     }
-    .capsule-pill:hover { background: rgba(255, 255, 255, 0.24); transform: scale(1.05); }
+    .capsule-pill:hover { background: rgba(255, 255, 255, 0.26); transform: scale(1.05); }
 
     /* Control Center Liquid Popover */
     #control-center {
-      position: fixed; top: 54px; right: 16px; width: 336px; border-radius: 28px;
+      position: fixed; top: 54px; right: 16px; width: 344px; border-radius: 28px;
       padding: 18px; z-index: 10000; display: none;
       animation: liquidMorphIn 0.42s var(--spring-bouncy);
     }
     @keyframes liquidMorphIn {
-      0% { opacity: 0; transform: scale(0.82) translateY(-16px); filter: blur(12px); }
+      0% { opacity: 0; transform: scale(0.80) translateY(-18px); filter: blur(14px); }
       100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
     }
-    .cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
     .cc-tile {
       border-radius: 20px; padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.10);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.32);
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.36);
       cursor: pointer;
       transition: transform 0.28s var(--spring-bouncy), background 0.22s;
     }
-    .cc-tile:hover { transform: scale(1.04); background: rgba(255, 255, 255, 0.18); }
+    .cc-tile:hover { transform: scale(1.04); background: rgba(255, 255, 255, 0.20); }
     .cc-tile:active { transform: scale(0.95); }
     .cc-tile.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.38), rgba(168, 85, 247, 0.34));
-      border-color: rgba(255, 255, 255, 0.55);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.42), rgba(168, 85, 247, 0.36));
+      border-color: rgba(255, 255, 255, 0.62);
     }
     .cc-slider-box {
-      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 18px; padding: 11px 14px; margin-bottom: 10px;
     }
     .cc-slider-box input[type="range"] { width: 100%; accent-color: #38bdf8; margin-top: 6px; cursor: pointer; }
@@ -143,27 +149,27 @@
     /* Desktop Stage */
     #desktop { position: relative; width: 100%; height: 100vh; padding-top: 56px; }
     .desktop-icons {
-      position: absolute; top: 68px; left: 24px; display: flex; flex-direction: column; gap: 16px;
+      position: absolute; top: 68px; left: 24px; display: flex; flex-direction: column; gap: 14px;
     }
     .d-icon {
-      width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      width: 86px; display: flex; flex-direction: column; align-items: center; gap: 6px;
       cursor: pointer; padding: 8px 4px; border-radius: 20px;
       transition: transform 0.3s var(--spring-bouncy), background 0.2s;
     }
-    .d-icon:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-4px) scale(1.07); }
+    .d-icon:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-4px) scale(1.07); }
     .d-icon:active { transform: scale(0.93); }
     .squircle {
       width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center;
       font-size: 25px;
-      background: linear-gradient(145deg, rgba(255,255,255,0.36), rgba(255,255,255,0.06));
-      border: 1px solid rgba(255, 255, 255, 0.42);
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+      background: linear-gradient(145deg, rgba(255,255,255,0.38), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255, 255, 255, 0.46);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.34), inset 0 1.5px 1px rgba(255, 255, 255, 0.78);
     }
     .d-icon span { font-size: 11.5px; font-weight: 600; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); }
 
-    /* Floating Glass Clock Widget */
+    /* Floating Glass Clock & Live Mini-Player Widget */
     #hero-widget {
-      position: absolute; top: 70px; right: 26px; width: 264px; border-radius: 28px; padding: 20px;
+      position: absolute; top: 70px; right: 26px; width: 276px; border-radius: 28px; padding: 20px;
       transition: transform 0.32s var(--spring-bouncy);
     }
     #hero-widget:hover { transform: scale(1.02); }
@@ -183,8 +189,8 @@
     }
     .win-header {
       height: 46px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.03));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.18); cursor: grab;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.03));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.20); cursor: grab; z-index: 2;
     }
     .win-header:active { cursor: grabbing; }
     .traffic-lights { display: flex; gap: 8px; }
@@ -192,13 +198,12 @@
       width: 13px; height: 13px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.22);
       cursor: pointer; transition: transform 0.22s var(--spring-bouncy);
     }
-    .tl:hover { transform: scale(1.26); }
+    .tl:hover { transform: scale(1.28); }
     .tl-close { background: #ff5f57; }
     .tl-min { background: #febc2e; }
     .tl-max { background: #28c840; }
     .win-title { font-size: 13px; font-weight: 600; letter-spacing: 0.2px; }
-    .win-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: rgba(8, 11, 20, 0.32); }
-    .win-body iframe { width: 100%; height: 100%; border: none; background: #fff; }
+    .win-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: rgba(8, 11, 20, 0.34); z-index: 1; }
 
     /* Magnetic Liquid Glass Dock */
     #dock-wrap {
@@ -211,17 +216,17 @@
     .dock-item {
       width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center;
       font-size: 25px; cursor: pointer; position: relative; transform-origin: bottom center;
-      background: linear-gradient(145deg, rgba(255,255,255,0.38), rgba(255,255,255,0.06));
-      border: 1px solid rgba(255, 255, 255, 0.44);
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+      background: linear-gradient(145deg, rgba(255,255,255,0.40), rgba(255,255,255,0.06));
+      border: 1px solid rgba(255, 255, 255, 0.46);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.36), inset 0 1.5px 1px rgba(255, 255, 255, 0.78);
       transition: transform 0.16s var(--spring-fluid), margin 0.16s var(--spring-fluid);
     }
     .dock-item:active { transform: scale(0.88) !important; }
     .dock-item::before {
       content: attr(data-title); position: absolute; top: -40px; padding: 5px 12px;
       border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
-      background: rgba(18, 22, 36, 0.82); backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.28); opacity: 0; pointer-events: none;
+      background: rgba(18, 22, 36, 0.84); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.30); opacity: 0; pointer-events: none;
       transform: translateY(6px) scale(0.9);
       transition: opacity 0.18s, transform 0.24s var(--spring-bouncy);
     }
@@ -243,25 +248,50 @@
       color: #fff; font-size: 18px;
     }
 
-    /* App Interior Cards & Buttons */
-    .pad { padding: 22px; overflow-y: auto; flex: 1; user-select: text; }
+    /* Native App UI Elements */
+    .pad { padding: 20px; overflow-y: auto; flex: 1; user-select: text; }
     .glass-card {
-      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 20px; padding: 16px 18px; margin-bottom: 14px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px; padding: 15px 18px; margin-bottom: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
     .btn-liquid {
-      padding: 9px 17px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.38);
+      padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.40);
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.88), rgba(168, 85, 247, 0.88));
       color: #fff; font-weight: 600; font-size: 12.5px; cursor: pointer;
-      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255,255,255,0.45);
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.30), inset 0 1px 0 rgba(255,255,255,0.48);
       transition: transform 0.24s var(--spring-bouncy);
     }
     .btn-liquid:hover { transform: scale(1.06); }
     .btn-liquid:active { transform: scale(0.95); }
-    textarea.notes-area {
-      width: 100%; height: 100%; background: transparent; border: none; outline: none;
-      color: #fff; font-size: 15px; line-height: 1.65; padding: 22px; resize: none; user-select: text;
+    .btn-ghost {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-weight: 600; font-size: 12px; cursor: pointer;
+      transition: transform 0.22s var(--spring-bouncy), background 0.2s;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); transform: scale(1.04); }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px; padding: 8px 16px; color: #fff; font-size: 13px; outline: none; user-select: text;
+    }
+    .glass-input::placeholder { color: rgba(255, 255, 255, 0.55); }
+    textarea.code-area {
+      width: 100%; height: 100%; background: rgba(5, 8, 16, 0.55); border: none; outline: none;
+      color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px; line-height: 1.6; padding: 16px; resize: none; user-select: text;
+    }
+    /* Terminal Styling */
+    .term-out {
+      flex: 1; padding: 16px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px; line-height: 1.55; color: #a5f3fc; user-select: text; white-space: pre-wrap;
+    }
+    .term-row {
+      display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+      border-top: 1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.28);
+    }
+    .term-row input {
+      flex: 1; background: transparent; border: none; outline: none; color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; user-select: text;
     }
   </style>
 </head>
@@ -269,20 +299,22 @@
   <div class="caustic-orb orb-a"></div>
   <div class="caustic-orb orb-b"></div>
 
-  <!-- Hidden Photo Picker for Custom Wallpaper -->
+  <!-- Hidden File Inputs -->
   <input type="file" id="wp-photo-input" accept="image/*" style="display:none" onchange="handlePhotoWallpaper(event)" />
+  <input type="file" id="opfs-import-input" style="display:none" onchange="importFileToOPFS(event)" />
 
   <!-- Floating Capsule Menu Bar -->
   <div id="menubar" class="liquid-glass">
     <div class="menu-group">
       <span style="font-weight:700;letter-spacing:0.3px">✦ Aurevia Desktop</span>
       <span class="menu-btn" onclick="openApp('finder')">Files</span>
+      <span class="menu-btn" onclick="openApp('music')">Music</span>
       <span class="menu-btn" onclick="toggleSpotlight()">Spotlight</span>
       <span class="menu-btn" onclick="openApp('settings')">Settings</span>
     </div>
     <div class="menu-group">
       <span id="net-ram-badge" class="capsule-pill" onclick="toggleCC()">Wi-Fi NetRAM: Measuring...</span>
-      <span id="opfs-badge" class="capsule-pill">OPFS Ready</span>
+      <span id="opfs-badge" class="capsule-pill" onclick="openApp('finder')">OPFS Active</span>
       <span class="capsule-pill" onclick="toggleCC()">Control Center</span>
       <span id="clock" style="font-weight:600"></span>
     </div>
@@ -290,7 +322,7 @@
 
   <!-- Control Center Popover -->
   <div id="control-center" class="liquid-glass">
-    <div style="font-size:11.5px;font-weight:700;color:var(--text-dim);letter-spacing:0.6px;margin-bottom:10px">WALLPAPERS & LIQUID GLASS</div>
+    <div style="font-size:11.5px;font-weight:700;color:var(--text-dim);letter-spacing:0.6px;margin-bottom:10px">WALLPAPERS & OPTICAL GLASS</div>
     <div class="cc-grid">
       <div class="cc-tile active" id="tile-wp1" onclick="setWallpaper('wp-1', this)">
         <div style="font-size:18px">🌊</div>
@@ -311,54 +343,88 @@
     </div>
     <div class="cc-slider-box">
       <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600">
-        <span>Glass Refraction Blur</span><span id="blur-val">38px</span>
+        <span>Liquid Refraction Blur</span><span id="blur-val">42px</span>
       </div>
-      <input type="range" min="14" max="60" value="38" oninput="setGlassBlur(this.value)" />
+      <input type="range" min="16" max="64" value="42" oninput="setGlassBlur(this.value)" />
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
-      <span style="font-size:12px;color:var(--text-dim)">Build v27.3.0</span>
+      <button class="btn-ghost" onclick="playGlassChime()">Test Spatial Chime</button>
       <button class="btn-liquid" style="padding:6px 13px;font-size:11.5px" onclick="checkOTA(); toggleCC(); openApp('settings')">Check OTA</button>
     </div>
   </div>
 
   <div id="desktop">
     <div class="desktop-icons">
-      <div class="d-icon" onclick="openApp('finder')"><div class="squircle">📁</div><span>OPFS Drive</span></div>
+      <div class="d-icon" onclick="openApp('finder')"><div class="squircle">📁</div><span>OPFS Files</span></div>
+      <div class="d-icon" onclick="openApp('music')"><div class="squircle">🎵</div><span>Aurevia Music</span></div>
       <div class="d-icon" onclick="openApp('code')"><div class="squircle">⚡</div><span>Code Studio</span></div>
-      <div class="d-icon" onclick="openApp('canvas')"><div class="squircle">🎨</div><span>Canvas Pro</span></div>
-      <div class="d-icon" onclick="openApp('terminal')"><div class="squircle">💻</div><span>Wasm Shell</span></div>
-      <div class="d-icon" onclick="openApp('notes')"><div class="squircle">📝</div><span>Notes</span></div>
-      <div class="d-icon" onclick="openApp('settings')"><div class="squircle">⚙️</div><span>System</span></div>
+      <div class="d-icon" onclick="openApp('canvas')"><div class="squircle">🎨</div><span>Canvas Studio</span></div>
+      <div class="d-icon" onclick="openApp('terminal')"><div class="squircle">💻</div><span>Live Shell</span></div>
+      <div class="d-icon" onclick="openApp('settings')"><div class="squircle">⚙️</div><span>Settings</span></div>
     </div>
 
     <div id="hero-widget" class="liquid-glass">
       <div id="hero-time">12:00</div>
       <div id="hero-date">Aurevia Desktop 27</div>
       <div style="margin-top:12px;font-size:11.5px;color:var(--text-dim)" id="hero-net">Analyzing Wi-Fi telemetry...</div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:space-between">
+        <span id="mini-track" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:175px">No track playing</span>
+        <button class="btn-ghost" style="padding:4px 10px;font-size:11px" onclick="openApp('music')">Music</button>
+      </div>
     </div>
   </div>
 
   <!-- Stadium Spotlight -->
   <div id="spotlight" class="liquid-glass">
-    <input id="spot-input" placeholder="Search Aurevia apps or type any HTTPS URL..." onkeydown="handleSpot(event)" />
+    <input id="spot-input" placeholder="Search apps (files, music, code, canvas, shell) or type math (e.g. 245*18)..." onkeydown="handleSpot(event)" />
   </div>
 
   <!-- Magnetic Wave Dock -->
   <div id="dock-wrap">
     <div id="dock" class="liquid-glass">
-      <div class="dock-item" id="dock-finder" data-title="OPFS Drive" onclick="openApp('finder')">📁<span class="dock-dot"></span></div>
-      <div class="dock-item" id="dock-code" data-title="Code Studio (Wasm)" onclick="openApp('code')">⚡<span class="dock-dot"></span></div>
-      <div class="dock-item" id="dock-canvas" data-title="Canvas Pro (GPU)" onclick="openApp('canvas')">🎨<span class="dock-dot"></span></div>
-      <div class="dock-item" id="dock-board" data-title="Diagram Board" onclick="openApp('board')">📐<span class="dock-dot"></span></div>
-      <div class="dock-item" id="dock-terminal" data-title="Wasm Shell" onclick="openApp('terminal')">💻<span class="dock-dot"></span></div>
-      <div class="dock-item" id="dock-notes" data-title="Notes (OPFS)" onclick="openApp('notes')">📝<span class="dock-dot"></span></div>
-      <div class="dock-item" id="dock-settings" data-title="System & OTA" onclick="openApp('settings')">⚙️<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-finder" data-title="OPFS Files" onclick="openApp('finder')">📁<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-music" data-title="Aurevia Music (Live API)" onclick="openApp('music')">🎵<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-code" data-title="Code Studio (Live Preview)" onclick="openApp('code')">⚡<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-canvas" data-title="Canvas Studio (GPU Paint)" onclick="openApp('canvas')">🎨<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-terminal" data-title="Live Shell & JS" onclick="openApp('terminal')">💻<span class="dock-dot"></span></div>
+      <div class="dock-item" id="dock-settings" data-title="Settings & OTA" onclick="openApp('settings')">⚙️<span class="dock-dot"></span></div>
     </div>
   </div>
 
+  <audio id="global-audio" crossorigin="anonymous"></audio>
+
   <script>
     let zTop = 100;
-    const OS_VERSION = "27.3.0";
+    const OS_VERSION = "27.4.0";
+    const audioEl = document.getElementById("global-audio");
+
+    // Interactive Specular Highlight Tracking on Liquid Glass Surfaces
+    window.addEventListener("mousemove", (e) => {
+      document.querySelectorAll(".liquid-glass").forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", (e.clientX - rect.left) + "px");
+        el.style.setProperty("--my", (e.clientY - rect.top) + "px");
+      });
+    });
+
+    // Web Audio Synthesizer Chime
+    function playGlassChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + i * 0.08 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.08 + 0.9);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.08);
+          osc.stop(ctx.currentTime + i * 0.08 + 0.95);
+        });
+      } catch (e) {}
+    }
 
     // Clock & Date
     function tick() {
@@ -396,7 +462,7 @@
       document.body.className = cls;
       document.querySelectorAll(".cc-tile").forEach(t => t.classList.remove("active"));
       if (el) el.classList.add("active");
-      saveOPFS("wallpaper_mode.txt", cls);
+      writeOPFSFile("wallpaper_mode.sys", cls);
     }
 
     function handlePhotoWallpaper(e) {
@@ -406,8 +472,8 @@
       reader.onload = async (ev) => {
         const dataUrl = ev.target.result;
         applyPhotoUrl(dataUrl);
-        await saveOPFS("wallpaper_photo.txt", dataUrl);
-        await saveOPFS("wallpaper_mode.txt", "custom-photo");
+        await writeOPFSFile("wallpaper_photo.sys", dataUrl);
+        await writeOPFSFile("wallpaper_mode.sys", "custom-photo");
       };
       reader.readAsDataURL(file);
     }
@@ -441,36 +507,71 @@
     updateWifiTelemetry();
     if (navigator.connection) navigator.connection.addEventListener("change", updateWifiTelemetry);
 
-    // OPFS Storage Engine
-    async function saveOPFS(filename, text) {
+    // Real OPFS Multi-File Engine
+    async function writeOPFSFile(name, content) {
       try {
         const root = await navigator.storage.getDirectory();
-        const handle = await root.getFileHandle(filename, { create: true });
+        const handle = await root.getFileHandle(name, { create: true });
         const writable = await handle.createWritable();
-        await writable.write(text);
+        await writable.write(content);
         await writable.close();
-        document.getElementById("opfs-badge").textContent = "OPFS Saved ✓";
+        document.getElementById("opfs-badge").textContent = "OPFS Synced ✓";
       } catch (e) {
-        localStorage.setItem("aurevia_" + filename, text);
+        localStorage.setItem("aurevia_file_" + name, content);
       }
     }
 
-    async function readOPFS(filename) {
+    async function readOPFSFile(name) {
       try {
         const root = await navigator.storage.getDirectory();
-        const handle = await root.getFileHandle(filename);
+        const handle = await root.getFileHandle(name);
         const file = await handle.getFile();
         return await file.text();
       } catch (e) {
-        return localStorage.getItem("aurevia_" + filename) || "";
+        return localStorage.getItem("aurevia_file_" + name) || "";
       }
     }
 
-    // Restore Saved Wallpaper on Boot
+    async function deleteOPFSFile(name) {
+      try {
+        const root = await navigator.storage.getDirectory();
+        await root.removeEntry(name);
+      } catch (e) {
+        localStorage.removeItem("aurevia_file_" + name);
+      }
+    }
+
+    async function listOPFSFiles() {
+      const files = [];
+      try {
+        const root = await navigator.storage.getDirectory();
+        for await (const [name, handle] of root.entries()) {
+          if (handle.kind === "file" && !name.endsWith(".sys")) {
+            const file = await handle.getFile();
+            files.push({ name, size: file.size });
+          }
+        }
+      } catch (e) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("aurevia_file_") && !k.endsWith(".sys")) {
+            const name = k.replace("aurevia_file_", "");
+            files.push({ name, size: (localStorage.getItem(k) || "").length });
+          }
+        }
+      }
+      return files;
+    }
+
+    // Seed initial welcome document if OPFS is empty
     (async () => {
-      const mode = await readOPFS("wallpaper_mode.txt");
+      const existing = await listOPFSFiles();
+      if (existing.length === 0) {
+        await writeOPFSFile("welcome.md", "# Welcome to Aurevia Desktop 27\n\nAll files here are stored natively in your browser's Origin Private File System (OPFS) with zero D: HDD wear.\n\nTry creating new files, editing HTML/JS in Code Studio, or playing live music!");
+      }
+      const mode = await readOPFSFile("wallpaper_mode.sys");
       if (mode === "custom-photo") {
-        const url = await readOPFS("wallpaper_photo.txt");
+        const url = await readOPFSFile("wallpaper_photo.sys");
         if (url) applyPhotoUrl(url);
       } else if (mode && mode.startsWith("wp-")) {
         setWallpaper(mode, document.getElementById("tile-" + mode.replace("-", "")));
@@ -483,7 +584,7 @@
       if (existing) {
         existing.style.display = "flex";
         existing.style.zIndex = ++zTop;
-        return;
+        return existing;
       }
       const dockEl = document.getElementById("dock-" + id);
       if (dockEl) dockEl.classList.add("running");
@@ -493,8 +594,8 @@
       win.className = "window liquid-glass";
       win.style.width = width + "px";
       win.style.height = height + "px";
-      win.style.left = (130 + (zTop % 6) * 26) + "px";
-      win.style.top = (60 + (zTop % 5) * 22) + "px";
+      win.style.left = (128 + (zTop % 6) * 24) + "px";
+      win.style.top = (58 + (zTop % 5) * 20) + "px";
       win.style.zIndex = ++zTop;
       win.onmousedown = () => { win.style.zIndex = ++zTop; };
 
@@ -531,6 +632,7 @@
       });
 
       document.getElementById("desktop").appendChild(win);
+      return win;
     }
 
     function closeWin(id) {
@@ -542,7 +644,7 @@
 
     function toggleMax(win) {
       if (win.dataset.max === "1") {
-        win.style.width = "820px"; win.style.height = "520px"; win.style.left = "130px"; win.style.top = "60px";
+        win.style.width = "820px"; win.style.height = "520px"; win.style.left = "128px"; win.style.top = "58px";
         win.dataset.max = "0";
       } else {
         win.style.left = "14px"; win.style.top = "54px"; win.style.width = "calc(100% - 28px)"; win.style.height = "calc(100vh - 152px)";
@@ -550,38 +652,266 @@
       }
     }
 
-    async function openApp(app) {
-      if (app === "code") {
-        createWindow("code", "Code Studio — WebAssembly IDE", `<iframe src="https://vscode.dev"></iframe>`, 950, 570);
-      } else if (app === "canvas") {
-        createWindow("canvas", "Canvas Pro — GPU Raster & Vector Studio", `<iframe src="https://www.photopea.com"></iframe>`, 950, 570);
-      } else if (app === "board") {
-        createWindow("board", "Diagram Board", `<iframe src="https://excalidraw.com"></iframe>`, 900, 550);
-      } else if (app === "terminal") {
-        createWindow("terminal", "Wasm Shell — Browser Linux Runtime", `<iframe src="https://webvm.io"></iframe>`, 860, 530);
-      } else if (app === "notes") {
-        const saved = await readOPFS("notes.txt");
-        createWindow("notes", "Notes — OPFS Auto-Save", `<textarea class="notes-area" placeholder="Start typing... Saved automatically in OPFS." oninput="saveOPFS('notes.txt', this.value)">${saved}</textarea>`, 640, 450);
-      } else if (app === "finder") {
-        const savedNotes = await readOPFS("notes.txt");
-        createWindow("finder", "OPFS Drive — Persistent Browser Storage", `
-          <div class="pad">
-            <div class="glass-card">
-              <strong>Origin Private File System (OPFS)</strong>
-              <p style="font-size:13px;color:var(--text-dim);margin-top:6px">Zero local HDD wear. Notes and custom photo wallpapers persist directly inside your browser sandbox.</p>
-            </div>
-            <div class="glass-card">
-              <strong>notes.txt</strong> (${savedNotes.length} bytes)
-              <div style="margin-top:10px"><button class="btn-liquid" onclick="openApp('notes')">Open in Notes</button></div>
-            </div>
+    // 1. REAL OPFS FILE MANAGER & EDITOR
+    async function renderFinder() {
+      const files = await listOPFSFiles();
+      const rows = files.map(f => `
+        <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;margin-bottom:8px">
+          <div>
+            <strong>📄 ${f.name}</strong>
+            <span style="font-size:11.5px;color:var(--text-dim);margin-left:10px">${f.size} bytes</span>
           </div>
-        `, 640, 420);
+          <div style="display:flex;gap:8px">
+            <button class="btn-ghost" onclick="openOPFSEditor('${f.name}')">Edit</button>
+            <button class="btn-ghost" onclick="exportOPFSFile('${f.name}')">Download</button>
+            <button class="btn-ghost" style="color:#fda4af" onclick="removeOPFSItem('${f.name}')">Delete</button>
+          </div>
+        </div>
+      `).join("");
+
+      const body = document.querySelector("#win-finder .win-body");
+      if (!body) return;
+      body.innerHTML = `
+        <div class="pad">
+          <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+            <input id="new-file-name" class="glass-input" placeholder="New filename (e.g. notes.txt)" style="flex:1;min-width:180px" />
+            <button class="btn-liquid" onclick="createNewOPFSFile()">+ New File</button>
+            <button class="btn-ghost" onclick="document.getElementById('opfs-import-input').click()">Import from PC</button>
+          </div>
+          ${rows || '<div class="glass-card">No files yet. Create or import a file above.</div>'}
+        </div>
+      `;
+    }
+
+    async function createNewOPFSFile() {
+      const inp = document.getElementById("new-file-name");
+      const name = (inp.value || "").trim();
+      if (!name) return;
+      await writeOPFSFile(name, "");
+      inp.value = "";
+      await renderFinder();
+      openOPFSEditor(name);
+    }
+
+    async function importFileToOPFS(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      await writeOPFSFile(file.name, text);
+      renderFinder();
+    }
+
+    async function exportOPFSFile(name) {
+      const content = await readOPFSFile(name);
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+    }
+
+    async function removeOPFSItem(name) {
+      await deleteOPFSFile(name);
+      renderFinder();
+    }
+
+    async function openOPFSEditor(name) {
+      const content = await readOPFSFile(name);
+      createWindow("editor-" + name, "Editor — " + name, `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
+          <span style="font-size:12px;color:var(--text-dim)">Auto-saving to OPFS</span>
+          <button class="btn-liquid" style="padding:5px 12px;font-size:11.5px" onclick="exportOPFSFile('${name}')">Export to PC</button>
+        </div>
+        <textarea class="code-area" oninput="writeOPFSFile('${name}', this.value)">${content.replace(/</g, "&lt;")}</textarea>
+      `, 680, 460);
+    }
+
+    // 2. REAL LIVE MUSIC PLAYER (iTunes Search API)
+    async function searchRealMusic(query = "ambient electronic") {
+      const listEl = document.getElementById("music-results");
+      if (!listEl) return;
+      listEl.innerHTML = `<div class="glass-card">Searching live catalog for "${query}"...</div>`;
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=12`);
+        const data = await res.json();
+        if (!data.results || data.results.length === 0) {
+          listEl.innerHTML = `<div class="glass-card">No tracks found. Try another artist or song name.</div>`;
+          return;
+        }
+        listEl.innerHTML = data.results.map((t) => `
+          <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:12px;overflow:hidden">
+              <img src="${t.artworkUrl60}" style="width:42px;height:42px;border-radius:10px" />
+              <div style="overflow:hidden">
+                <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.trackName}</div>
+                <div style="font-size:11.5px;color:var(--text-dim)">${t.artistName} • ${t.collectionName}</div>
+              </div>
+            </div>
+            <button class="btn-liquid" style="padding:6px 14px;font-size:11.5px" onclick="playTrack('${t.previewUrl}', '${t.trackName.replace(/'/g, "")} — ${t.artistName.replace(/'/g, "")}')">Play</button>
+          </div>
+        `).join("");
+      } catch (e) {
+        listEl.innerHTML = `<div class="glass-card">Network error reaching music catalog. Check Wi-Fi connection.</div>`;
+      }
+    }
+
+    function playTrack(url, label) {
+      if (!url) return;
+      audioEl.src = url;
+      audioEl.play();
+      const nowEl = document.getElementById("now-playing-label");
+      if (nowEl) nowEl.textContent = "Playing: " + label;
+      document.getElementById("mini-track").textContent = "♫ " + label;
+    }
+
+    // 3. REAL CODE STUDIO (Live HTML/CSS/JS Compiler & Preview)
+    function runCodeStudio() {
+      const code = document.getElementById("studio-code").value;
+      const frame = document.getElementById("studio-preview");
+      frame.srcdoc = code;
+      writeOPFSFile("index_playground.html", code);
+    }
+
+    // 4. REAL GPU CANVAS STUDIO
+    function initCanvasStudio() {
+      const canvas = document.getElementById("paint-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0b1020";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      let drawing = false;
+      canvas.onmousedown = (e) => {
+        drawing = true;
+        ctx.beginPath();
+        ctx.moveTo(e.offsetX, e.offsetY);
+      };
+      canvas.onmousemove = (e) => {
+        if (!drawing) return;
+        ctx.strokeStyle = document.getElementById("brush-color").value;
+        ctx.lineWidth = document.getElementById("brush-size").value;
+        ctx.lineCap = "round";
+        ctx.lineTo(e.offsetX, e.offsetY);
+        ctx.stroke();
+      };
+      window.addEventListener("mouseup", () => { drawing = false; });
+    }
+
+    function clearPaintCanvas() {
+      const canvas = document.getElementById("paint-canvas");
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0b1020";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function downloadPaintCanvas() {
+      const canvas = document.getElementById("paint-canvas");
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "aurevia-artwork.png";
+      a.click();
+    }
+
+    // 5. REAL LIVE SHELL & JAVASCRIPT RUNTIME
+    async function execShellCommand(e) {
+      if (e.key !== "Enter") return;
+      const input = e.target;
+      const cmd = input.value.trim();
+      input.value = "";
+      if (!cmd) return;
+      const out = document.getElementById("term-output");
+      out.textContent += `\naurevia@desktop:~$ ${cmd}\n`;
+
+      const parts = cmd.split(" ");
+      const base = parts[0].toLowerCase();
+
+      if (base === "help") {
+        out.textContent += "Commands: ls, cat <file>, touch <file> <text>, rm <file>, sysinfo, clear, or any JavaScript expression (e.g. Math.sqrt(144))\n";
+      } else if (base === "clear") {
+        out.textContent = "";
+      } else if (base === "ls") {
+        const files = await listOPFSFiles();
+        out.textContent += files.map(f => `${f.name}  (${f.size}B)`).join("\n") + "\n";
+      } else if (base === "cat" && parts[1]) {
+        const text = await readOPFSFile(parts[1]);
+        out.textContent += (text || "(empty or not found)") + "\n";
+      } else if (base === "touch" && parts[1]) {
+        await writeOPFSFile(parts[1], parts.slice(2).join(" "));
+        out.textContent += `Saved ${parts[1]} to OPFS.\n`;
+      } else if (base === "rm" && parts[1]) {
+        await deleteOPFSFile(parts[1]);
+        out.textContent += `Deleted ${parts[1]}.\n`;
+      } else if (base === "sysinfo") {
+        const conn = navigator.connection || {};
+        out.textContent += `OS: Aurevia Desktop ${OS_VERSION}\nEngine: ${navigator.userAgent}\nWi-Fi Downlink: ${conn.downlink || 25} Mbps | RTT: ${conn.rtt || 26} ms\nStorage: OPFS Native Sandbox\n`;
+      } else {
+        try {
+          const result = eval(cmd);
+          out.textContent += String(result) + "\n";
+        } catch (err) {
+          out.textContent += `Error: ${err.message}\n`;
+        }
+      }
+      out.scrollTop = out.scrollHeight;
+    }
+
+    // App Launcher Router
+    async function openApp(app) {
+      if (app === "finder") {
+        createWindow("finder", "OPFS Files — Native Browser Storage", `<div class="pad">Loading OPFS...</div>`, 720, 480);
+        renderFinder();
+      } else if (app === "music") {
+        createWindow("music", "Aurevia Music — Live Streaming Catalog", `
+          <div class="pad">
+            <div style="display:flex;gap:10px;margin-bottom:14px">
+              <input id="music-query" class="glass-input" placeholder="Search real songs, artists, albums..." style="flex:1" onkeydown="if(event.key==='Enter') searchRealMusic(this.value)" />
+              <button class="btn-liquid" onclick="searchRealMusic(document.getElementById('music-query').value)">Search</button>
+              <button class="btn-ghost" onclick="audioEl.pause()">Pause</button>
+            </div>
+            <div id="now-playing-label" style="font-size:12.5px;color:#7dd3fc;margin-bottom:12px;font-weight:600">Select any track below to play live audio</div>
+            <div id="music-results"></div>
+          </div>
+        `, 740, 520);
+        searchRealMusic("synthwave electronic");
+      } else if (app === "code") {
+        const savedCode = (await readOPFSFile("index_playground.html")) || `<style>\n  body { font-family: sans-serif; background: #0f172a; color: #38bdf8; display: grid; place-items: center; height: 100vh; margin: 0; }\n  .card { padding: 24px 32px; border-radius: 20px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); }\n</style>\n<div class="card">\n  <h1>Live Code Studio</h1>\n  <p>Edit this HTML/CSS/JS and click Run Live!</p>\n</div>`;
+        createWindow("code", "Code Studio — Live HTML/CSS/JS Sandbox", `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
+            <span style="font-size:12px;color:var(--text-dim)">Saves to index_playground.html in OPFS</span>
+            <button class="btn-liquid" style="padding:5px 14px;font-size:12px" onclick="runCodeStudio()">▶ Run Live</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden">
+            <textarea id="studio-code" class="code-area">${savedCode.replace(/</g, "&lt;")}</textarea>
+            <iframe id="studio-preview" style="width:100%;height:100%;border:none;background:#fff"></iframe>
+          </div>
+        `, 920, 540);
+        setTimeout(runCodeStudio, 50);
+      } else if (app === "canvas") {
+        createWindow("canvas", "Canvas Studio — GPU 2D Drawing & PNG Export", `
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.14)">
+            <label style="font-size:12px">Color <input type="color" id="brush-color" value="#38bdf8" /></label>
+            <label style="font-size:12px">Size <input type="range" id="brush-size" min="2" max="36" value="6" /></label>
+            <button class="btn-ghost" onclick="clearPaintCanvas()">Clear</button>
+            <button class="btn-liquid" style="padding:6px 14px;font-size:12px" onclick="downloadPaintCanvas()">Export PNG</button>
+          </div>
+          <div style="flex:1;display:grid;place-items:center;background:#060913;overflow:auto">
+            <canvas id="paint-canvas" width="760" height="420" style="border-radius:14px;cursor:crosshair;border:1px solid rgba(255,255,255,0.2)"></canvas>
+          </div>
+        `, 820, 530);
+        setTimeout(initCanvasStudio, 50);
+      } else if (app === "terminal") {
+        createWindow("terminal", "Live Shell — OPFS & JavaScript Runtime", `
+          <div id="term-output" class="term-out">Aurevia Desktop Shell v${OS_VERSION} — Type 'help' for commands or run live JS.\n</div>
+          <div class="term-row">
+            <span style="color:#38bdf8;font-family:monospace;font-weight:700">$</span>
+            <input placeholder="ls, cat welcome.md, sysinfo, or Math.pow(2, 16)..." onkeydown="execShellCommand(event)" autofocus />
+          </div>
+        `, 740, 460);
       } else if (app === "settings") {
         createWindow("settings", "System Settings & Liquid Glass Theme", `
           <div class="pad">
             <div class="glass-card">
               <strong>Aurevia Desktop ${OS_VERSION}</strong>
-              <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Liquid Glass 2.0 • Magnetic Wave Dock • Wi-Fi NetRAM • OPFS Storage</p>
+              <p style="font-size:13px;color:var(--text-dim);margin-top:4px">Real Liquid Glass Optical Engine • Native OPFS File Manager • Live iTunes Music API • Live Code & Canvas Studios</p>
               <div style="margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                 <button class="btn-liquid" onclick="setWallpaper('wp-1', document.getElementById('tile-wp1'))">Wallpaper 1</button>
                 <button class="btn-liquid" onclick="setWallpaper('wp-2', document.getElementById('tile-wp2'))">Wallpaper 2</button>
@@ -589,10 +919,10 @@
                 <button class="btn-liquid" onclick="document.getElementById('wp-photo-input').click()">Insert Photo</button>
                 <button class="btn-liquid" onclick="checkOTA()">Check OTA</button>
               </div>
-              <div id="ota-status" style="font-size:12.5px;color:var(--text-dim);margin-top:10px">Running latest Liquid Glass v${OS_VERSION}</div>
+              <div id="ota-status" style="font-size:12.5px;color:var(--text-dim);margin-top:10px">Running latest v${OS_VERSION}</div>
             </div>
           </div>
-        `, 680, 390);
+        `, 680, 380);
       }
     }
 
@@ -622,18 +952,26 @@
     function handleSpot(e) {
       if (e.key === "Escape") toggleSpotlight();
       if (e.key === "Enter") {
-        const q = e.target.value.trim().toLowerCase();
+        const raw = e.target.value.trim();
+        const q = raw.toLowerCase();
         toggleSpotlight();
-        if (q.startsWith("http")) createWindow("web-" + Date.now(), q, `<iframe src="${e.target.value.trim()}"></iframe>`, 920, 570);
+        if (q.includes("music")) openApp("music");
         else if (q.includes("code")) openApp("code");
-        else if (q.includes("photo") || q.includes("canvas")) openApp("canvas");
-        else if (q.includes("term") || q.includes("linux")) openApp("terminal");
-        else if (q.includes("note")) openApp("notes");
-        else openApp("finder");
+        else if (q.includes("canvas") || q.includes("paint")) openApp("canvas");
+        else if (q.includes("shell") || q.includes("term")) openApp("terminal");
+        else if (q.includes("set")) openApp("settings");
+        else if (/^[0-9+\-*/().\s]+$/.test(raw)) {
+          openApp("terminal");
+          setTimeout(() => {
+            const out = document.getElementById("term-output");
+            if (out) out.textContent += `\nSpotlight Calc: ${raw} = ${eval(raw)}\n`;
+          }, 60);
+        } else {
+          openApp("finder");
+        }
       }
     }
 
-    // Keyboard shortcut Cmd/Ctrl + K for Spotlight
     window.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
