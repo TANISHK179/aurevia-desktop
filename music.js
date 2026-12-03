@@ -46,6 +46,14 @@ function isYTPlayerAlive() {
 }
 
 function toggleAudioPlayback() {
+  if (audioEl.src && !audioEl.paused) {
+    audioEl.pause();
+    return;
+  }
+  if (audioEl.src && audioEl.paused && audioEl.currentTime > 0) {
+    audioEl.play();
+    return;
+  }
   if (isYTPlayerAlive()) {
     const state = ytPlayer.getPlayerState();
     if (state === 1) {
@@ -57,86 +65,33 @@ function toggleAudioPlayback() {
     }
     return;
   }
-  if (audioEl.src) {
-    audioEl.paused ? audioEl.play() : audioEl.pause();
-  } else {
-    openApp("music");
-  }
+  openApp("music");
 }
 
 audioEl.addEventListener("play", () => document.getElementById("di-eq").classList.add("playing"));
 audioEl.addEventListener("pause", () => document.getElementById("di-eq").classList.remove("playing"));
+audioEl.addEventListener("timeupdate", () => {
+  const seek = document.getElementById("music-seek");
+  const lbl = document.getElementById("music-time");
+  if (seek && audioEl.duration) {
+    seek.value = (audioEl.currentTime / audioEl.duration) * 100;
+    if (lbl) lbl.textContent = `${fmtTime(audioEl.currentTime)} /${fmtTime(audioEl.duration)}`;
+  }
+});
 
 async function searchAureviaMusic(query = "lofi chill beats") {
   const box = document.getElementById("music-list");
   const status = document.getElementById("music-status");
   if (!box) return;
-  box.innerHTML = `<div class="glass-card">Searching YouTube Music for "${query}"...</div>`;
-
-  for (const ep of YTM_SEARCH_ENDPOINTS) {
-    try {
-      if (ep.type === "piped") {
-        const res = await fetch(`${ep.url}/search?q=${encodeURIComponent(query)}&filter=music_songs`);
-        if (!res.ok) continue;
-        const data = await res.json();
-        const items = (data.items || []).filter(i => i.url && i.url.includes("v=")).slice(0, 15);
-        if (items.length === 0) continue;
-
-        renderYTTracks(items.map(i => ({
-          id: i.url.split("v=")[1].split("&")[0],
-          title: (i.title || "Track").replace(/['"]/g, ""),
-          artist: (i.uploaderName || "Artist").replace(/['"]/g, ""),
-          duration: i.duration || 0,
-          thumb: i.thumbnail || ""
+  box.innerHTML = `<div class="glass-card">Searching ad-free YouTube Music for "${query}"...</div>`;  for (const ep of YTM_SEARCH_ENDPOINTS) { try { if (ep.type === "piped") { const res = await fetch(`${ep.url}/search?q=${encodeURIComponent(query)}&filter=music_songs`); if (!res.ok) continue; const data = await res.json(); const items = (data.items \vert{}\vert{} []).filter(i => i.url && i.url.includes("v=")).slice(0, 15); if (items.length === 0) continue;  renderYTTracks(items.map(i => ({ id: i.url.split("v=")[1].split("&")[0], title: (i.title \vert{}\vert{} "Track").replace(/['"]/g, ""), artist: (i.uploaderName \vert{}\vert{} "Artist").replace(/['"]/g, ""), duration: i.duration \vert{}\vert{} 0, thumb: i.thumbnail \vert{}\vert{} "" }))); if (status) status.textContent = "YouTube Music (Ad-Free Mode)"; return; } else { const res = await fetch(`${ep.url}/api/v1/search?q=${encodeURIComponent(query + " song")}&type=video`); if (!res.ok) continue; const items = await res.json(); if (!Array.isArray(items) \vert{}\vert{} items.length === 0) continue;  renderYTTracks(items.slice(0, 15).map(i => ({ id: i.videoId, title: (i.title \vert{}\vert{} "Track").replace(/['"]/g, ""), artist: (i.author \vert{}\vert{} "Artist").replace(/['"]/g, ""), duration: i.lengthSeconds \vert{}\vert{} 0, thumb: `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`
         })));
-        if (status) status.textContent = "YouTube Music Connected";
-        return;
-      } else {
-        const res = await fetch(`${ep.url}/api/v1/search?q=${encodeURIComponent(query + " song")}&type=video`);
-        if (!res.ok) continue;
-        const items = await res.json();
-        if (!Array.isArray(items) || items.length === 0) continue;
-
-        renderYTTracks(items.slice(0, 15).map(i => ({
-          id: i.videoId,
-          title: (i.title || "Track").replace(/['"]/g, ""),
-          artist: (i.author || "Artist").replace(/['"]/g, ""),
-          duration: i.lengthSeconds || 0,
-          thumb: `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`
-        })));
-        if (status) status.textContent = "YouTube Music Connected";
+        if (status) status.textContent = "YouTube Music (Ad-Free Mode)";
         return;
       }
     } catch (e) {}
   }
 
-  try {
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=14`);
-    const data = await res.json();
-    if (data.results && data.results.length > 0) {
-      box.innerHTML = data.results.map(t => {
-        const title = (t.trackName || "Track").replace(/['"]/g, "");
-        const artist = (t.artistName || "Artist").replace(/['"]/g, "");
-        const art = t.artworkUrl100 || "";
-        return `
-          <div class="glass-card" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:8px">
-            <div style="display:flex;align-items:center;gap:12px;overflow:hidden">
-              <img src="${art}" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:#1e293b" />
-              <div style="overflow:hidden">
-                <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div>
-                <div style="font-size:11.5px;color:var(--text-dim)">${artist}</div>
-              </div>
-            </div>
-            <button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="playDirectFallback('${t.previewUrl}', '${title}', '${artist}', '${art}')">Play</button>
-          </div>
-        `;
-      }).join("");
-      if (status) status.textContent = "Connected (Backup Catalog)";
-      return;
-    }
-  } catch (e) {}
-
-  box.innerHTML = `<div class="glass-card">Unable to reach music servers. Check Wi-Fi and click Search again.</div>`;
+  box.innerHTML = `<div class="glass-card">Unable to reach search servers. Check connection and retry.</div>`;
 }
 
 function renderYTTracks(tracks) {
@@ -148,7 +103,7 @@ function renderYTTracks(tracks) {
         <img src="${t.thumb}" style="width:44px;height:44px;border-radius:11px;object-fit:cover;background:#1e293b" />
         <div style="overflow:hidden">
           <div style="font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.title}</div>
-          <div style="font-size:11.5px;color:var(--text-dim)">${t.artist} • ${fmtTime(t.duration)}</div>
+          <div style="font-size:11.5px;color:var(--text-dim)">${t.artist} •${fmtTime(t.duration)}</div>
         </div>
       </div>
       <button class="btn-liquid clickable" style="padding:6px 14px;font-size:11.5px" onclick="playYTTrack('${t.id}', '${t.title}', '${t.artist}', '${t.thumb}')">Play</button>
@@ -156,10 +111,11 @@ function renderYTTracks(tracks) {
   `).join("");
 }
 
-function playYTTrack(videoId, title, artist, thumb) {
+async function playYTTrack(videoId, title, artist, thumb) {
   audioEl.pause();
+  audioEl.removeAttribute("src");
   const status = document.getElementById("music-status");
-  if (status) status.textContent = `Playing: ${title} — ${artist}`;
+  if (status) status.textContent = `Loading ad-free stream: ${title}...`;
 
   document.getElementById("di-title").textContent = title;
   document.getElementById("di-artist").textContent = artist;
@@ -167,16 +123,32 @@ function playYTTrack(videoId, title, artist, thumb) {
   document.getElementById("di-eq").classList.add("playing");
 
   const host = document.getElementById("ytm-embed-box");
-  if (!host) return;
 
-  // Reuse existing player ONLY if its iframe is still attached in the open window
-  if (isYTPlayerAlive() && typeof ytPlayer.loadVideoById === "function") {
-    ytPlayer.loadVideoById(videoId);
-    ytPlayer.playVideo();
-    return;
+  // 1. Attempt pure ad-free direct audio stream first (Zero video ads possible)
+  for (const ep of YTM_SEARCH_ENDPOINTS) {
+    try {
+      if (ep.type === "piped") {
+        const res = await fetch(`${ep.url}/streams/${videoId}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const streams = (data.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+        if (streams.length > 0 && streams[0].url) {
+          if (ytPlayer && typeof ytPlayer.destroy === "function") {
+            try { ytPlayer.destroy(); } catch (e) {}
+            ytPlayer = null;
+          }
+          if (host) host.innerHTML = "";
+          audioEl.src = streams[0].url;
+          await audioEl.play();
+          if (status) status.textContent = `Ad-Free Audio: ${title} —${artist}`;
+          return;
+        }
+      }
+    } catch (e) {}
   }
 
-  // Destroy stale reference and mount a fresh YT.Player instance
+  // 2. Fallback to privacy-enhanced youtube-nocookie.com player (Blocks ad-tracking cookies)
+  if (!host) return;
   if (ytPlayer && typeof ytPlayer.destroy === "function") {
     try { ytPlayer.destroy(); } catch (e) {}
   }
@@ -185,10 +157,11 @@ function playYTTrack(videoId, title, artist, thumb) {
 
   if (ytApiReady && window.YT && window.YT.Player) {
     ytPlayer = new YT.Player("yt-player-frame", {
-      height: "170",
+      height: "160",
       width: "100%",
+      host: "https://www.youtube-nocookie.com",
       videoId: videoId,
-      playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0, origin: location.origin },
+      playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0, iv_load_policy: 3, origin: location.origin },
       events: {
         onReady: (ev) => ev.target.playVideo(),
         onStateChange: (e) => {
@@ -206,23 +179,12 @@ function playYTTrack(videoId, title, artist, thumb) {
         const seek = document.getElementById("music-seek");
         const lbl = document.getElementById("music-time");
         if (seek && dur > 0) seek.value = (cur / dur) * 100;
-        if (lbl) lbl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+        if (lbl) lbl.textContent = `${fmtTime(cur)} /${fmtTime(dur)}`;
       }
     }, 500);
+    if (status) status.textContent = `Playing: ${title} —${artist}`;
   } else {
-    host.innerHTML = `<iframe width="100%" height="170" style="border-radius:16px;border:none;margin-bottom:12px" src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    host.innerHTML = `<iframe width="100%" height="160" style="border-radius:16px;border:none;margin-bottom:12px" src="https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&iv_load_policy=3" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+    if (status) status.textContent = `Playing: ${title} —${artist}`;
   }
-}
-
-function playDirectFallback(url, title, artist, art) {
-  if (isYTPlayerAlive()) {
-    try { ytPlayer.stopVideo(); } catch (e) {}
-  }
-  document.getElementById("di-title").textContent = title;
-  document.getElementById("di-artist").textContent = artist;
-  if (art) document.getElementById("di-cover").src = art;
-  audioEl.src = url;
-  audioEl.play();
-  const status = document.getElementById("music-status");
-  if (status) status.textContent = `Playing: ${title} — ${artist}`;
 }
